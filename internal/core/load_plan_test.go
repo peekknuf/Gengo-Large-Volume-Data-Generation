@@ -14,7 +14,7 @@ func loadFixture(t *testing.T) string {
 	t.Helper()
 	dir := filepath.Join(t.TempDir(), "Max's dataset")
 	counts := ECommerceRowCounts{Customers: 3, CustomerAddresses: 5, Suppliers: 2, Products: 3, ProductCategories: 10, OrderHeaders: 7, OrderItems: 39}
-	if err := GenerateModelData("ecommerce", counts, "csv", dir, fixedConfig(t, 0, 2, 4)); err != nil {
+	if err := GenerateRun(RunPlan{Model: "ecommerce", Rows: counts, Format: "csv", Config: fixedConfig(t, 0, 2, 4)}, dir); err != nil {
 		t.Fatal(err)
 	}
 	return dir

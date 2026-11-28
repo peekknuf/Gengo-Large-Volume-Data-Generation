@@ -44,7 +44,8 @@ not requested for this refactoring baseline.
 | 4 | Canonical PostgreSQL target lookup across clients and experiments | Committed as `2628416`; live hook passed |
 | 5 | Model-derived schemas for typed ecommerce Parquet writers | Committed as `c783094`; live hook passed |
 | 6 | Common duration and base-threshold rules at both artifact boundaries | Committed as `bc9b17f`; live hook passed |
-| 7 | Command-local generation state and root factories | Independently reviewed; isolation and original-binary comparisons passed; live hook pending |
+| 7 | Command-local generation state and root factories | Committed as `61aaf77`; live hook passed |
+| 8 | One canonical generation entry point | Independently reviewed; core/profiler and original-binary checks passed; live hook pending |
 
 ## Prioritized task pool
 
@@ -220,10 +221,32 @@ command fail as expected; restoring local state passes. Probe evidence is
 `C:/Users/peekk/AppData/Local/Temp/gengo-command-state-probe-jp0_5pbd/rejection.log`.
 See [command-state decision](adr-007-command-state.md).
 
-The original `8756b8c` binary and final candidate match six CLI help cases, all
+The original `8756b8c` binary and batch-7 candidate match six CLI help cases, all
 90 data files, all eight dataset identities, and manifest file metadata. Evidence
 is `C:/Users/peekk/AppData/Local/Temp/gengo-compatibility-jp_v2t5r/summary.json`.
 
 Independent gpt-6-astra review found no batch-7 findings, reran the two-instance
 test, and independently compared all six help pairs, 90 data-file pairs, and
 eight identity/file-metadata pairs. No production or comment findings remain.
+
+Batch 7 committed as `61aaf77` after the live hook passed. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-verify-2104439554/summary.json`.
+Cleanup is verified and the private binary is absent.
+
+## Batch 8 evidence
+
+The final deletion pass found a policy-free generation forwarder used only by
+the profiling command and tests. Every caller migrated to `GenerateRun` and the
+wrapper is removed. See [generation-entry decision](adr-008-generation-entry.md).
+Core and architecture tests passed. The profiling command compiled; its fixed
+10 GiB workload was not executed.
+
+The batch-8 candidate matches original `8756b8c` across all six help cases, all
+90 generated data files, eight identities, and manifest file metadata. Evidence
+is `C:/Users/peekk/AppData/Local/Temp/gengo-compatibility-c_qwe3xe/summary.json`.
+The original checkout still has only its pre-existing `.env.example` change and
+untracked `verify_db.py`.
+
+Independent gpt-6-astra review confirmed all seven caller mappings, found no
+remaining code callers or compatibility requirement for the wrapper, and reran
+core/architecture tests plus profiler compilation. No findings remain.

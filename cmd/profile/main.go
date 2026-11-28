@@ -39,7 +39,7 @@ func main() {
 	defer pprof.StopCPUProfile()
 
 	fmt.Println("Starting profiled ecommerce 10GB CSV generation...")
-	if err := core.GenerateModelData("ecommerce", counts, "csv", "10", cfg); err != nil {
+	if err := core.GenerateRun(core.RunPlan{Model: "ecommerce", Rows: counts, Format: "csv", Config: cfg}, "10"); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
 	}

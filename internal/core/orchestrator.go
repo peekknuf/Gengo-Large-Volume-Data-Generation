@@ -22,11 +22,6 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-// GenerateModelData orchestrates the generation and writing of the relational model.
-func GenerateModelData(modelType string, counts interface{}, format string, outputDir string, cfg generation.Config) error {
-	return GenerateRun(RunPlan{Model: modelType, Rows: counts, Format: format, Config: cfg}, outputDir)
-}
-
 func GenerateRun(plan RunPlan, outputDir string) error {
 	modelType, counts, format, cfg := plan.Model, plan.Rows, plan.Format, plan.Config
 	if err := cfg.Validate(); err != nil {

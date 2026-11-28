@@ -199,7 +199,7 @@ func TestSmallDatasetContracts(t *testing.T) {
 		for _, tc := range cases {
 			t.Run(tc.model+"_"+format, func(t *testing.T) {
 				dir := t.TempDir()
-				if err := GenerateModelData(tc.model, tc.plan, format, dir, fixedConfig(t, 0, 3, 4)); err != nil {
+				if err := GenerateRun(RunPlan{Model: tc.model, Rows: tc.plan, Format: format, Config: fixedConfig(t, 0, 3, 4)}, dir); err != nil {
 					t.Fatal(err)
 				}
 				if tc.model == "ecommerce-ds" {
