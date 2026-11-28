@@ -47,6 +47,7 @@ not requested for this refactoring baseline.
 | 6 | Common duration and base-threshold rules at both artifact boundaries | Committed as `bc9b17f`; live hook passed |
 | 7 | Command-local generation state and root factories | Committed as `61aaf77`; live hook passed |
 | 8 | One canonical generation entry point | Committed as `5221c35`; live hook passed |
+| 9 | Canonical buffered CSV resource lifetime | Independently reviewed; protocol and 110-file checks passed; live hook pending |
 
 ## Prioritized task pool
 
@@ -61,7 +62,7 @@ not requested for this refactoring baseline.
 | 7 | Ecommerce Parquet field mapping | Generic/typed schemas share model-derived mapping; writer policies remain distinct | Complete, `c783094` |
 | 8 | Phase recording | Context choice, log permissions, parsing, and cancellation cleanup differ. A timestamp-only wrapper adds another place to trace three explicit lines | Assessed; retain explicit functions |
 | 9 | Logical-table registry | Current naming is a persisted cross-model contract. A registry needs a concrete schema/identity migration design and historical fixtures | Pending architecture confirmation |
-| 10 | Retail lifecycle reuse | Shared partitioning already exists. Buffer policy and close/write failure behavior need a dedicated design and injected-failure proof before more reuse | Pending focused architecture/verification design; retain current encoders |
+| 10 | Retail CSV lifecycle reuse | Focused three-candidate design preserves creation policies and 64 MiB buffers while sharing terminal flush/close ownership | Batch 9; row encoders retained |
 | 11 | Generation cancellation and process budgets | Existing product backlog; affects execution contracts and allocation policy | Pending product/architecture confirmation |
 | 12 | Resolved scenario state or runner replacement | Changes defaults, checkpoints, continuation, reset placement, and fresh-context cleanup | Pending architecture confirmation |
 | 13 | Standalone simulation input contract | Core guards current callers. Medical direct calls retain existing unchecked negative/empty-dimension behavior | Pending a separate API-contract decision; no new behavior introduced |
@@ -288,3 +289,37 @@ Linux and race execution remain unverified. Full profiles, larger datasets,
 periodic required telemetry, and endpoint comparisons were outside the completed
 batches. The normal CLI, direct imports/workloads/comparisons, managed-write
 cleanup, initial available metrics, fixed-seed bytes, and help output were observed.
+
+## Batch 9 continuation
+
+Audit corrections committed as `74099fd` after the routine live hook passed.
+Evidence is `C:/Users/peekk/AppData/Local/Temp/gengo-verify-1557278213/summary.json`.
+This records the earlier stopping decision as judgment, not verified exhaustion.
+
+Three design candidates and a separate cross-judge selected the owned-stream
+shape. `WriteCSVFile` retains path creation, diagnostics, and 1 MiB buffering;
+retail retains its creation diagnostics and 64 MiB policy. `WriteOwnedCSV` owns
+final flush/close/error joining, with all four producers migrated. No RNG draws,
+row loops, periodic flush points, or cancellation checks changed.
+See [CSV ownership decision](adr-009-csv-resource-ownership.md).
+
+All-channel creation/cancellation/inventory tests passed before migration.
+Owned-resource tests cover success and each error stage, all errors together,
+buffer sizes, and panic cleanup. A shard integration test proves close failure
+prevents registration. Core, format, retail, and architecture tests pass.
+Deliberate duplicate-buffer and missing-close mutations fail the expected gates.
+Probe evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-csv-ownership-probes-1379albt`.
+
+The pre-change binary was rebuilt from a clean detached `74099fd` checkout,
+with `vcs.modified=false`. The candidate matches six help cases, all eight normal
+generation cases, and an explicit retail flush-boundary case. All 110 files and
+nine identities/file metadata match. Physical CSV parsing verifies 50,001 ordered
+rows in each retail channel. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-compatibility-abx4qtyr/summary.json`.
+This is an I/O correctness check, not a capacity or performance experiment.
+
+Independent gpt-6-astra review found no batch-9 findings, confirmed unchanged
+row/RNG/cancellation/periodic-flush code with a whitespace-insensitive diff, and
+reran format, retail, and architecture tests. The ownership comment was retained
+as an API contract. The live hook remains the commit gate.

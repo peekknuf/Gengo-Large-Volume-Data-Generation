@@ -155,7 +155,7 @@ and does not claim statistical significance. See benchmark-comparisons.md.
 | internal/generation | Active run configuration, streams, partition scheduling, and writer inventory. |
 | internal/simulation | Active model-specific dimension and fact generation. |
 | formats.WriteSliceData | Generic CSV and Parquet encoding for dimensions and financial/medical facts. |
-| formats.WriteCSVFile | Shared buffered-write, flush, and close handling for generic CSV and direct e-commerce fact encoders. |
+| formats.WriteCSVFile and WriteOwnedCSV | Generic path creation and default buffering, plus shared flush/close ownership for generic, e-commerce, and retail CSV encoders. |
 | formats.WriteOrderHeadersToParquetTyped and WriteOrderItemsToParquetTyped | Active typed e-commerce fact encoders. |
 | formats.CreateTypedParquetWriter and WriteTypedBatch | Arrow setup for typed writers and batch handling shared with generic Parquet. Retail appends directly to Arrow builders. |
 | ecommerce-ds.GenerateStoreSalesOptimized | Active store-sales path alongside the catalog and web channel equivalents. |

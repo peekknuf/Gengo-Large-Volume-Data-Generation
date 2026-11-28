@@ -78,6 +78,11 @@ header override; Parquet timestamps use microseconds. Removing these distinction
 would change behavior or memory use. Shared writer lifecycle already lives in
 `WriteCSVFile`, `CreateTypedParquetWriter`, and `WriteTypedBatch`.
 
+`WriteCSVFile` owns generic path creation and its 1 MiB default. `WriteOwnedCSV`
+owns final flushing and closing of acquired CSV streams. Retail opens its files
+for its existing diagnostics and passes its unchanged 64 MiB buffer policy;
+periodic flushing and row/cancellation semantics remain with each channel.
+
 Generic and typed ecommerce Parquet schemas use one model-tag mapper in
 `formats/parquet.go`. Generic fields remain nullable and typed fields remain
 required. Optimized append loops remain separate; their position/type contracts

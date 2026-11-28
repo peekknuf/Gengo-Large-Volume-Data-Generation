@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -13,13 +14,18 @@ import (
 )
 
 // WriteCSVFile shares buffered write and close error handling with direct encoders.
-func WriteCSVFile(filename string, write func(*bufio.Writer) error) (err error) {
+func WriteCSVFile(filename string, write func(*bufio.Writer) error) error {
 	file, err := os.Create(filename)
 	if err != nil {
 		return fmt.Errorf("create %s: %w", filename, err)
 	}
-	bw := bufio.NewWriterSize(file, 1024*1024)
-	defer func() { err = errors.Join(err, bw.Flush(), file.Close()) }()
+	return WriteOwnedCSV(file, 1024*1024, write)
+}
+
+// WriteOwnedCSV takes ownership of destination and flushes then closes it before returning.
+func WriteOwnedCSV(destination io.WriteCloser, bufferSize int, write func(*bufio.Writer) error) (err error) {
+	bw := bufio.NewWriterSize(destination, bufferSize)
+	defer func() { err = errors.Join(err, bw.Flush(), destination.Close()) }()
 	return write(bw)
 }
 

@@ -62,6 +62,7 @@ func TestPackageBoundaries(t *testing.T) {
 			edges[owner] = nil
 		}
 		arrowPackage := ""
+		bufferPackage := ""
 		for _, spec := range file.Imports {
 			dependency, err := strconv.Unquote(spec.Path.Value)
 			if err != nil {
@@ -71,6 +72,12 @@ func TestPackageBoundaries(t *testing.T) {
 				arrowPackage = "arrow"
 				if spec.Name != nil {
 					arrowPackage = spec.Name.Name
+				}
+			}
+			if dependency == "bufio" {
+				bufferPackage = "bufio"
+				if spec.Name != nil {
+					bufferPackage = spec.Name.Name
 				}
 			}
 			if owner == "dataset" && strings.Contains(strings.Split(dependency, "/")[0], ".") {
@@ -94,6 +101,13 @@ func TestPackageBoundaries(t *testing.T) {
 			}
 		}
 		ast.Inspect(file, func(node ast.Node) bool {
+			if call, ok := node.(*ast.CallExpr); ok && (owner == "formats" || strings.HasPrefix(owner, "simulation/")) && !(owner == "formats" && filepath.Base(path) == "csv.go") {
+				if selector, ok := call.Fun.(*ast.SelectorExpr); ok && (selector.Sel.Name == "NewWriterSize" || selector.Sel.Name == "NewWriter") {
+					if name, ok := selector.X.(*ast.Ident); ok && name.Name == bufferPackage {
+						t.Errorf("CSV buffering belongs to formats/csv.go, found in %s", path)
+					}
+				}
+			}
 			if call, ok := node.(*ast.CallExpr); ok && owner == "formats" && filepath.Base(path) != "parquet.go" {
 				if selector, ok := call.Fun.(*ast.SelectorExpr); ok && selector.Sel.Name == "NewSchema" {
 					if name, ok := selector.X.(*ast.Ident); ok && name.Name == arrowPackage {
