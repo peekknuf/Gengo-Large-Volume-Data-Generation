@@ -100,7 +100,7 @@ workloads. It retains the full model/format correctness suite and the real CLI
 generation/import/workload/comparison workflow with verified schema cleanup.
 The pre-commit hook follows this routine path.
 
-The next performance experiment varies dataset size on one endpoint: 10,000,
+The dataset-size experiment varies dataset size on one endpoint: 10,000,
 100,000, and 1 million customers, with the same seeded workload and explicit row
 plans. Follow point lookups with a join or aggregation workload so generated
 relationships and dataset size affect the measured work. Keep workload settings
@@ -108,7 +108,14 @@ fixed when attributing differences to dataset size, and record generation/import
 time separately from workload measurements. Scale related tables with declared
 ratios for join workloads, and retain the complete row plan and dataset identity.
 Existing `bench compare` requires matching dataset identities; cross-size analysis
-will need separate reporting. This experiment remains planned.
+uses separate reporting. The explicit `verify-gengo -dataset-sizes` mode passed
+all 36 measured lookup and join/aggregation steps on 28 November 2026, including
+count/constraint/join audits and verified cleanup at every size. See
+[dataset-size experiments](dataset-size-experiments.md) for fixed controls and
+retained evidence. These short runs do not establish production capacity.
+
+The next workload feature is built-in write presets with restoration of
+Gengo-managed state. Custom SQL setup/reset policies already support writes.
 
 Endpoint comparisons are explicit experiments for pooling, connection churn,
 bursts, protocols, or behavior under higher load. Keep endpoint support and its
@@ -171,7 +178,7 @@ Concrete abstractions are introduced alongside working implementations.
 - [x] Repetitions, rotating endpoint order, aggregate statistics, and explicit capacity pass rules.
 - [x] Named quick/thorough experiment profiles.
 - [x] Available Supabase Metrics API collection alongside client measurements.
-- [ ] Single-endpoint dataset-size experiments at 10k/100k/1m customers, followed by a join or aggregation workload.
+- [x] Single-endpoint dataset-size experiments at 10k/100k/1m customers, followed by a join or aggregation workload.
 
 ### Later increments
 

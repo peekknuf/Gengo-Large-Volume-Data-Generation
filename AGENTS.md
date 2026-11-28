@@ -70,8 +70,10 @@ explicit offline mode when database verification is not intended.
 Routine verification uses one direct endpoint, a tiny dataset, and short
 workloads, while retaining the full correctness suite for all models and formats.
 Dataset scaling, full profiles, required telemetry, and endpoint comparisons are
-explicit experiments. The next dataset experiment uses 10k, 100k, and 1m customers
-on one endpoint, followed by a join or aggregation workload.
+explicit experiments. The `-dataset-sizes` helper mode uses 10k, 100k, and 1m
+customers on one endpoint, followed by a join or aggregation workload. All 36
+measured steps and per-size cleanup passed on 28 November 2026. See
+[dataset-size experiments](docs/dataset-size-experiments.md).
 
 This checkout uses the tracked `.githooks/pre-commit` hook to run routine live
 verification before each commit. Enable it in a fresh clone with

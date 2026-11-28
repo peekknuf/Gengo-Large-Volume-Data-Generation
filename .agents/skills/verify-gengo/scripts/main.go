@@ -29,20 +29,22 @@ import (
 )
 
 type verification struct {
-	Evidence         string   `json:"evidence"`
-	Schema           string   `json:"schema"`
-	Targets          []string `json:"targets"`
-	Status           string   `json:"status"`
-	Database         string   `json:"database"`
-	CleanupVerified  bool     `json:"cleanup_verified"`
-	MetricsVerified  bool     `json:"metrics_verified"`
-	ProfilesVerified bool     `json:"profiles_verified"`
-	Error            string   `json:"error,omitempty"`
-	ctx              context.Context
-	binary           string
-	envFile          string
-	requireMetrics   bool
-	profiles         bool
+	Evidence             string   `json:"evidence"`
+	Schema               string   `json:"schema"`
+	Targets              []string `json:"targets"`
+	Status               string   `json:"status"`
+	Database             string   `json:"database"`
+	CleanupVerified      bool     `json:"cleanup_verified"`
+	MetricsVerified      bool     `json:"metrics_verified"`
+	ProfilesVerified     bool     `json:"profiles_verified"`
+	DatasetSizesVerified bool     `json:"dataset_sizes_verified"`
+	Error                string   `json:"error,omitempty"`
+	ctx                  context.Context
+	binary               string
+	envFile              string
+	requireMetrics       bool
+	profiles             bool
+	datasetSizes         bool
 }
 
 func main() {
@@ -53,6 +55,7 @@ func main() {
 	doctor := flag.Bool("doctor", false, "Build and check tools/connections without tests or mutations")
 	requireMetrics := flag.Bool("require-metrics", false, "Require live Supabase metrics snapshots and verify their files")
 	profiles := flag.Bool("profiles", false, "Run full quick and thorough profiles on a seeded 1000-customer fixture")
+	datasetSizes := flag.Bool("dataset-sizes", false, "Run explicit direct-endpoint 10k/100k/1m customer lookup and join experiments")
 	reportProfiles := flag.String("report-profiles", "", "Create an HTML/JSON report from completed profile results in an evidence directory")
 	flag.Parse()
 	if *reportProfiles != "" {
@@ -62,13 +65,16 @@ func main() {
 		}
 		return
 	}
-	if err := verify(*envFile, *targets, *evidence, *offline, *doctor, *requireMetrics, *profiles); err != nil {
+	if err := verify(*envFile, *targets, *evidence, *offline, *doctor, *requireMetrics, *profiles, *datasetSizes); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func verify(envFile, targets, evidence string, offline, doctor, requireMetrics, profiles bool) (err error) {
+func verify(envFile, targets, evidence string, offline, doctor, requireMetrics, profiles, datasetSizes bool) (err error) {
+	if datasetSizes && (offline || doctor || profiles || requireMetrics || targets != "direct") {
+		return fmt.Errorf("-dataset-sizes requires the direct target and cannot combine with offline, doctor, profiles, or require-metrics")
+	}
 	if (requireMetrics || profiles) && (offline || doctor) {
 		return fmt.Errorf("-require-metrics and -profiles require live workload verification")
 	}
@@ -89,9 +95,13 @@ func verify(envFile, targets, evidence string, offline, doctor, requireMetrics, 
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	ctx, cancel := context.WithTimeout(ctx, 20*time.Minute)
+	timeout := 20 * time.Minute
+	if datasetSizes {
+		timeout = 2 * time.Hour
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	v := &verification{Evidence: evidence, Targets: strings.Split(targets, ","), Status: "running", Database: "skipped", ctx: ctx, envFile: envFile, requireMetrics: requireMetrics, profiles: profiles}
+	v := &verification{Evidence: evidence, Targets: strings.Split(targets, ","), Status: "running", Database: "skipped", ctx: ctx, envFile: envFile, requireMetrics: requireMetrics, profiles: profiles, datasetSizes: datasetSizes}
 	for _, target := range v.Targets {
 		if target != "direct" && target != "shared" && target != "dedicated" {
 			return fmt.Errorf("targets must be direct,shared,dedicated")
@@ -358,6 +368,12 @@ func verify(envFile, targets, evidence string, offline, doctor, requireMetrics, 
 		v.MetricsVerified = true
 	}
 	v.Database = "verified"
+	if v.datasetSizes {
+		if err = v.datasetSizeExperiments(client); err != nil {
+			return err
+		}
+		v.DatasetSizesVerified = true
+	}
 	return nil
 }
 

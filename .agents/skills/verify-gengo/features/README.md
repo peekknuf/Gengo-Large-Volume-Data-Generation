@@ -9,6 +9,8 @@ Routine verification uses only direct, a tiny fixture, and short workloads.
 Use the default helper command; select poolers explicitly for endpoint work.
 Larger dataset scaling and full profile/telemetry checks are separate experiments,
 as described in SKILL.md. Keep the full all-model/format correctness suite.
+Use `-dataset-sizes` for the direct-endpoint 10k/100k/1m lookup and join experiment;
+see [controls and evidence](../../../../docs/dataset-size-experiments.md).
 
 The default helper covers the five features below through real commands and
 independent observations. `-offline` covers only generation and import planning.

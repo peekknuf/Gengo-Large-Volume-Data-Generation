@@ -18,8 +18,32 @@ commits. Keep the full correctness suite across all four models and both formats
 Dataset scaling is a separate performance experiment: use one endpoint, the same
 seed and workload, and explicit row plans at 10k, 100k, and 1m customers. Add a
 join or aggregation workload to exercise relationships beyond point lookups.
-Generation and import time contribute to the experiment's total cost. This is
-the next planned experiment, not an existing helper mode.
+Generation and import time contribute to the experiment's total cost. Run the
+explicit experiment after the routine smoke check with:
+
+```sh
+go run ./.agents/skills/verify-gengo/scripts -env-file .env -dataset-sizes
+```
+
+This mode runs routine verification first, then 10k/100k/1m customers on direct.
+Addresses and orders equal customer counts; items are 3x, products 0.1x,
+suppliers 0.01x, and categories remain 10. Seed 0, as-of 2026-11-21, two workers,
+and 100k rows per file stay fixed. Each size runs lookups then a full
+customer/order/item/product join grouped by category, with clients 1 and 4,
+three repetitions, 2s warm-up, and 5s measurement. Metrics collection is off.
+Allow up to two hours, including a 30-minute import deadline per size.
+It cannot combine with offline, doctor, profiles, require-metrics, or poolers.
+
+Read `dataset-sizes.md` and `dataset-sizes.json` alongside each `size-N` directory.
+Generation/import wall times are separate from workload measurements; import logs
+retain phase timings. Each size retains CSVs, a manifest and exact row plan,
+SQL/scenario snapshots, raw results and logs, and count/constraint/join audits.
+Its isolated schema is dropped and checked absent before the next size.
+Require `dataset_sizes_verified: true` plus routine cleanup success in the summary.
+Failed runs retain partial size summaries and cleanup evidence.
+These short, ascending-order observations do not isolate cache/order effects or
+establish statistical significance. Cross-size reporting is separate from
+`bench compare`, which still requires matching dataset identities.
 
 Compare endpoints explicitly when investigating pooling, connection churn,
 bursts, protocol behavior, or behavior under higher load. The similar low-load
