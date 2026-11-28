@@ -69,6 +69,17 @@ func TestLoadScenario(t *testing.T) {
 	}
 }
 
+func TestLoadScenarioLibpqTarget(t *testing.T) {
+	path := scenarioFixture(t, strings.Replace(validScenario, "targets: [direct, shared, dedicated]", "targets: [libpq]", 1))
+	plan, err := LoadScenario(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.Scenario.Targets) != 1 || plan.Scenario.Targets[0] != "libpq" {
+		t.Fatalf("unexpected libpq target plan: %v", plan.Scenario.Targets)
+	}
+}
+
 func TestLoadScenarioRejectsInvalidInputs(t *testing.T) {
 	for _, testCase := range []struct{ name, old, replacement string }{
 		{"version", "version: 1", "version: 2"},

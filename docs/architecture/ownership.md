@@ -57,7 +57,7 @@ imports. Those files own plans; orchestration is the caller of simulation.
 | benchmark metrics/repetitions | Client log reconciliation, thresholds, aggregates, capacity | Individual steps are authoritative; aggregates and capacity are derived |
 | benchmark comparison | `ReadResult`, `Compare`, integrity checks and compatibility policy | Offline saved values only; no database access |
 | benchmark telemetry | Optional project-wide Supabase metric snapshots | One collector per experiment; one-minute sampling; availability never affects capacity |
-| postgres | `NewClient`, `Run`, `RunPgbench`, redacted process output | Dotenv/process settings snapshot, extracted credentials, subprocesses bounded by contexts |
+| postgres | `TargetURLVariable`, `NewClient`, `Run`, `RunPgbench`, redacted process output | Environment settings snapshot, extracted credentials, subprocesses bounded by contexts |
 | environment | `Load`, uppercase keys and process-over-dotenv precedence, sanitized parse failure | New mutable settings map per call; no changes to process environment |
 | utils | Terminal logo and count formatting | No domain or run state |
 | cmd/profile | Deliberate fixed 10 GiB profiling entry | Profiling file and generation run |

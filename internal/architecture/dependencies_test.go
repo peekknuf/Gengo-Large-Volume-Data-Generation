@@ -2,6 +2,7 @@ package architecture
 
 import (
 	"context"
+	"go/ast"
 	"go/parser"
 	"go/token"
 	"io/fs"
@@ -53,7 +54,7 @@ func TestPackageBoundaries(t *testing.T) {
 		if !known {
 			t.Errorf("%s needs an explicit package ownership and dependency decision", owner)
 		}
-		file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly)
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
 		if err != nil {
 			return err
 		}
@@ -85,6 +86,17 @@ func TestPackageBoundaries(t *testing.T) {
 				edges[owner] = append(edges[owner], dependency)
 			}
 		}
+		ast.Inspect(file, func(node ast.Node) bool {
+			literal, ok := node.(*ast.BasicLit)
+			if !ok || literal.Kind != token.STRING {
+				return true
+			}
+			value, err := strconv.Unquote(literal.Value)
+			if err == nil && owner != "postgres" && strings.HasPrefix(value, "GENGO_") && strings.HasSuffix(value, "_DATABASE_URL") {
+				t.Errorf("target environment variables belong to postgres, found in %s: %s", owner, value)
+			}
+			return true
+		})
 		return nil
 	})
 	if err != nil {

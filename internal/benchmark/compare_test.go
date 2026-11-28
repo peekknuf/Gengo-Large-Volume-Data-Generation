@@ -188,6 +188,22 @@ func TestReadResultRejectsIncompleteOrInconsistentMeasurements(t *testing.T) {
 	}
 }
 
+func TestReadResultRejectsUnsupportedTarget(t *testing.T) {
+	result := comparisonFixture(t)
+	result.Scenario.Targets = []string{"unknown"}
+	result.Targets["unknown"] = result.Targets["direct"]
+	delete(result.Targets, "direct")
+	result.Capacity["unknown"] = result.Capacity["direct"]
+	delete(result.Capacity, "direct")
+	for index := range result.Steps {
+		result.Steps[index].Target = "unknown"
+	}
+	_, err := ReadResult(saveComparisonFixture(t, result))
+	if err == nil || err.Error() != "saved result contains an unsupported target" {
+		t.Fatalf("expected unsupported target rejection, got %v", err)
+	}
+}
+
 func TestReadResultRejectsMalformedJSON(t *testing.T) {
 	valid, err := json.Marshal(comparisonFixture(t))
 	if err != nil {

@@ -36,7 +36,7 @@ Parquet. PostgreSQL import planning and execution support ecommerce CSV.
 | Model fields and serialization tags | internal/models/<model> |
 | Generic and typed serialization | internal/formats and direct fact encoders in simulation |
 | PostgreSQL import command | load_command.go |
-| Connection checks, targets, dotenv, and psql execution | postgres_command.go, internal/postgres/client.go |
+| Connection checks, targets, and psql execution | postgres_command.go, internal/postgres/client.go, internal/postgres/target.go |
 | Dotenv/process precedence and isolated settings snapshots | internal/environment/settings.go |
 | Scenario YAML, pgbench sweeps, measurements, and results | benchmark_command.go, internal/benchmark |
 | Offline saved-run comparisons and compatibility | internal/benchmark/compare.go, docs/benchmark-comparisons.md |

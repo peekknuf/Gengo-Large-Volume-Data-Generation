@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/peekknuf/Gengo/internal/dataset"
+	"github.com/peekknuf/Gengo/internal/postgres"
 	"gopkg.in/yaml.v3"
 )
 
@@ -154,7 +155,8 @@ func LoadScenario(path string) (Plan, error) {
 	}
 	seen := map[string]bool{}
 	for _, target := range scenario.Targets {
-		if (target != "direct" && target != "shared" && target != "dedicated" && target != "libpq") || seen[target] {
+		_, supported := postgres.TargetURLVariable(target)
+		if !supported || seen[target] {
 			return Plan{}, fmt.Errorf("targets must be distinct direct, shared, dedicated, or libpq entries")
 		}
 		seen[target] = true

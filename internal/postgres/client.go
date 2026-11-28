@@ -25,16 +25,8 @@ func NewClient(target, envFile string) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	variable := ""
-	switch target {
-	case "direct":
-		variable = "GENGO_DIRECT_DATABASE_URL"
-	case "shared":
-		variable = "GENGO_TRANSACTION_DATABASE_URL"
-	case "dedicated":
-		variable = "GENGO_DEDICATED_DATABASE_URL"
-	case "libpq":
-	default:
+	variable, supported := TargetURLVariable(target)
+	if !supported {
 		return nil, fmt.Errorf("target must be direct, shared, dedicated, or libpq")
 	}
 	client := &Client{executable: "psql"}

@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/peekknuf/Gengo/internal/environment"
+	"github.com/peekknuf/Gengo/internal/postgres"
 )
 
 const metricsInterval = time.Minute
@@ -62,7 +63,7 @@ func configureMetrics(scenario Scenario, settings map[string]string) (*SupabaseT
 	// Infer every selected endpoint so one project's key is never sent for another experiment.
 	ref := ""
 	for _, target := range scenario.Targets {
-		variable := map[string]string{"direct": "GENGO_DIRECT_DATABASE_URL", "shared": "GENGO_TRANSACTION_DATABASE_URL", "dedicated": "GENGO_DEDICATED_DATABASE_URL"}[target]
+		variable, _ := postgres.TargetURLVariable(target)
 		host, user := settings["PGHOST"], settings["PGUSER"]
 		if target != "libpq" {
 			parsed, err := url.Parse(settings[variable])

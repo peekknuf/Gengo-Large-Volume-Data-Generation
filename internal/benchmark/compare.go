@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/peekknuf/Gengo/internal/dataset"
+	"github.com/peekknuf/Gengo/internal/postgres"
 )
 
 type Change struct {
@@ -223,7 +224,7 @@ func validateComparableResult(result *Result) error {
 	}
 	expected := make(map[repeatedKey]bool)
 	for _, target := range result.Scenario.Targets {
-		if target != "direct" && target != "shared" && target != "dedicated" && target != "libpq" {
+		if _, supported := postgres.TargetURLVariable(target); !supported {
 			return fmt.Errorf("saved result contains an unsupported target")
 		}
 		info, present := result.Targets[target]

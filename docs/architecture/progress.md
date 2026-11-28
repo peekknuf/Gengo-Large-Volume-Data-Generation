@@ -40,7 +40,8 @@ not requested for this refactoring baseline.
 | --- | --- | --- |
 | 1 | Dataset contract ownership and canonical identity hashing, with dependency and historical compatibility checks | Committed as `cff7b66`; live hook passed |
 | 2 | Core-owned row plans and direct scalar fact APIs | Committed as `c221158`; live hook passed |
-| 3 | Canonical dotenv/process settings loader | Independently reviewed; targeted tests and dependency probe passed; live hook pending |
+| 3 | Canonical dotenv/process settings loader | Committed as `69de038`; live hook passed |
+| 4 | Canonical PostgreSQL target lookup across clients and experiments | Independently reviewed; targeted tests and guard probe passed; live hook pending |
 
 ## Prioritized task pool
 
@@ -48,7 +49,7 @@ not requested for this refactoring baseline.
 | --- | --- | --- | --- |
 | 1 | Separate dataset contracts from generation orchestration | Benchmark imports core only for manifest types; three production hash implementations | Completed in `cff7b66` |
 | 2 | Give resolved row plans consistent ownership | All four plans now belong to core; fact generators take only consumed counts | Completed in `c221158` |
-| 3 | Consolidate environment precedence and target metadata | PostgreSQL client and metrics independently load dotenv then process values and map target names | Environment loader in batch 3; target descriptors remain open |
+| 3 | Consolidate environment precedence and target metadata | PostgreSQL client and metrics independently load dotenv then process values and map target names | Loader completed in `69de038`; target mapping in batch 4 |
 | 4 | Share scalar scenario rules across input and saved-result boundaries | Durations and thresholds are repeated; keep distinct completeness and compatibility policies | Investigate |
 | 5 | Reduce repeated phase recording | Workload, setup/reset, and balance observations repeat timing and log plumbing; cleanup needs a fresh context | Investigate; require lifecycle audit tests |
 | 6 | Consolidate table-name metadata | Identity construction and writers repeat logical names; optimized encoders remain intentional | Investigate; historical output proof required |
@@ -131,3 +132,24 @@ will inspect that availability again without changing collection requirements.
 Independent gpt-6-astra review reran the environment, PostgreSQL, benchmark, and
 architecture tests with no actionable findings. Its optional isolation-test
 suggestion was applied: two live maps are now mutated in both directions.
+
+Batch 3 committed as `69de038` after the live hook passed. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-verify-3230688645/summary.json`.
+The saved baseline reports available telemetry; its initial Prometheus snapshot
+exists and matches its recorded SHA-256. Cleanup returns zero schemas and the
+private binary is absent. This verifies initial collection, not periodic scraping.
+
+## Batch 4 evidence
+
+All four production target consumers use the PostgreSQL-owned lookup. The
+verification-helper and import-operation subsets remain distinct policies.
+See [target decision](adr-004-postgres-targets.md). Architecture, PostgreSQL,
+and complete benchmark tests passed before the two added boundary cases.
+A duplicate target-variable fault probe was rejected. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-target-probe-_66scmyx/rejection.log`.
+
+Independent gpt-6-astra review reran all PostgreSQL, benchmark, and architecture
+tests, including the new target cases, with no actionable findings. Its test
+limitation prompted a stronger unsupported-target fixture: preflight, capacity,
+and step names now agree on the unknown target, and the test requires the
+unsupported-target diagnostic rather than accepting a later metadata error.
