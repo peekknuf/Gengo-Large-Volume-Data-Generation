@@ -179,8 +179,10 @@ Quick/thorough profiles resolve omitted warm-up, duration, repetition, endpoint
 order, and concurrency settings before validation. Explicit overrides remain
 authoritative; results record profile name/version and resolved controls.
 verify-gengo -profiles runs both full defaults on the same 1,000-customer fixture
-across requested endpoints. See docs/experiment-profiles.md. Built-in write
-presets with managed state restoration remain open.
+across requested endpoints. See docs/experiment-profiles.md. The built-in
+`customer-balance` preset now manages private balance data per run and endpoint,
+verifies committed writes, and attempts final cleanup even after cancellation.
+See [managed write workloads](docs/managed-write-workload.md).
 
 Supabase Metrics API collection uses SUPABASE_API_KEY, including sb_secret keys,
 with a project-wide initial snapshot and one-minute scrapes. Results record UTC

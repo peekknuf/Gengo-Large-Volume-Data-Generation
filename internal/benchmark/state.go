@@ -16,6 +16,9 @@ import (
 
 func accessMode(scenario Scenario) string {
 	if scenario.AccessMode == "" {
+		if scenario.Workload == balanceWorkload {
+			return "read-write"
+		}
 		return "read-only"
 	}
 	return scenario.AccessMode
@@ -23,6 +26,9 @@ func accessMode(scenario Scenario) string {
 
 func statePolicy(scenario Scenario) string {
 	if scenario.StatePolicy == "" {
+		if scenario.Workload == balanceWorkload {
+			return managedPolicy
+		}
 		return "read-only-reuse"
 	}
 	return scenario.StatePolicy
@@ -30,6 +36,12 @@ func statePolicy(scenario Scenario) string {
 
 func validateStatePolicy(scenario Scenario) error {
 	mode, policy := accessMode(scenario), statePolicy(scenario)
+	if scenario.Workload == balanceWorkload {
+		if mode != "read-write" || policy != managedPolicy || scenario.SQLFile != "" || scenario.SetupFile != "" || scenario.ResetFile != "" {
+			return fmt.Errorf("customer-balance requires managed read-write state without SQL files or policy overrides")
+		}
+		return nil
+	}
 	if mode != "read-only" && mode != "read-write" {
 		return fmt.Errorf("access_mode must be read-only or read-write")
 	}
@@ -68,6 +80,9 @@ func completedStatePhase(phase *Phase) bool {
 }
 
 func validateSavedState(result *Result) error {
+	if err := validateManagedState(result); err != nil {
+		return err
+	}
 	if err := validateStatePolicy(result.Scenario); err != nil {
 		return err
 	}
@@ -87,7 +102,7 @@ func validateSavedState(result *Result) error {
 		}
 	}
 	for _, step := range result.Steps {
-		if result.StartingState == "reset-per-phase" {
+		if result.StartingState == "reset-per-phase" || result.StartingState == managedPolicy {
 			if !completedStatePhase(step.ResetBeforeMeasurement) || !completedStatePhase(step.ResetAfter) || (step.Warmup != nil && !completedStatePhase(step.ResetBeforeWarmup)) || (step.Warmup == nil && step.ResetBeforeWarmup != nil) {
 				return fmt.Errorf("cannot compare missing, errored, or unexpected reset phases")
 			}

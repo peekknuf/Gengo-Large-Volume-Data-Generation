@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -27,17 +28,19 @@ type Phase struct {
 }
 
 type Step struct {
-	Repetition             int      `json:"repetition,omitempty"`
-	Target                 string   `json:"target"`
-	Concurrency            int      `json:"concurrency"`
-	ArrivalRate            float64  `json:"arrival_rate,omitempty"`
-	Status                 string   `json:"status"`
-	Warmup                 *Phase   `json:"warmup,omitempty"`
-	Measurement            *Phase   `json:"measurement,omitempty"`
-	ResetBeforeWarmup      *Phase   `json:"reset_before_warmup,omitempty"`
-	ResetBeforeMeasurement *Phase   `json:"reset_before_measurement,omitempty"`
-	ResetAfter             *Phase   `json:"reset_after_step,omitempty"`
-	Failures               []string `json:"threshold_failures"`
+	Repetition             int                 `json:"repetition,omitempty"`
+	Target                 string              `json:"target"`
+	Concurrency            int                 `json:"concurrency"`
+	ArrivalRate            float64             `json:"arrival_rate,omitempty"`
+	Status                 string              `json:"status"`
+	Warmup                 *Phase              `json:"warmup,omitempty"`
+	Measurement            *Phase              `json:"measurement,omitempty"`
+	ResetBeforeWarmup      *Phase              `json:"reset_before_warmup,omitempty"`
+	ResetBeforeMeasurement *Phase              `json:"reset_before_measurement,omitempty"`
+	ResetAfter             *Phase              `json:"reset_after_step,omitempty"`
+	Failures               []string            `json:"threshold_failures"`
+	ManagedWarmup          *BalanceObservation `json:"managed_warmup,omitempty"`
+	ManagedMeasurement     *BalanceObservation `json:"managed_measurement,omitempty"`
 }
 
 type TargetInfo struct {
@@ -47,6 +50,7 @@ type TargetInfo struct {
 }
 
 type Result struct {
+	Managed         *ManagedState         `json:"managed_state,omitempty"`
 	SupabaseMetrics *SupabaseTelemetry    `json:"supabase_metrics,omitempty"`
 	Version         int                   `json:"result_version"`
 	Status          string                `json:"status"`
@@ -111,7 +115,19 @@ func Run(ctx context.Context, plan Plan, envFile, output string, progress io.Wri
 	}
 	stopMetrics := startMetrics(ctx, plan.Scenario, envFile, output)
 	defer stopMetrics()
+	managedRuns := map[string]*managedRuntime{}
+	if plan.managed != nil {
+		result.Managed = &ManagedState{Templates: plan.managed.hashes(), Targets: map[string]*ManagedTarget{}}
+	}
 	finish := func(runErr error) (*Result, error) {
+		for _, target := range plan.Scenario.Targets {
+			if runtime := managedRuns[target]; runtime != nil && runtime.proof.Cleanup == nil {
+				runtime.proof.Cleanup = cleanupManaged(clients[target], runtime)
+				if runtime.proof.Cleanup.Status != "completed" {
+					runErr = errors.Join(runErr, fmt.Errorf("%s managed cleanup failed: %s", target, runtime.proof.Cleanup.Error))
+				}
+			}
+		}
 		result.SupabaseMetrics = stopMetrics()
 		if result.SupabaseMetrics.Status == "available" || result.SupabaseMetrics.Status == "partial" {
 			for i, measurement := range result.Unavailable {
@@ -134,11 +150,17 @@ func Run(ctx context.Context, plan Plan, envFile, output string, progress io.Wri
 			result.Status = "completed"
 		}
 		if err := saveResult(output, result); err != nil {
-			return nil, fmt.Errorf("save benchmark results: %w", err)
+			return result, errors.Join(runErr, fmt.Errorf("save benchmark results: %w", err))
 		}
 		return result, runErr
 	}
+	if plan.Scenario.Workload == balanceWorkload && plan.managed == nil {
+		return finish(fmt.Errorf("customer-balance requires a loaded managed preset"))
+	}
 	workload := "\\set customer_id random(1, :customer_count)\nSELECT customer_id, first_name, last_name, email FROM \"" + plan.Scenario.Schema + "\".dim_customers WHERE customer_id = :customer_id;\n"
+	if plan.managed != nil {
+		workload = plan.managed.workload
+	}
 	if plan.Scenario.Workload == "custom-sql" {
 		if plan.SQL == "" {
 			return finish(fmt.Errorf("custom SQL plan has no script; load the scenario before running"))
@@ -149,7 +171,11 @@ func Run(ctx context.Context, plan Plan, envFile, output string, progress io.Wri
 	if err := saveResult(output, result); err != nil {
 		return finish(err)
 	}
-	script := filepath.Join(output, "workload.sql")
+	scriptName := "workload.sql"
+	if plan.managed != nil {
+		scriptName = "workload.template.sql"
+	}
+	script := filepath.Join(output, scriptName)
 	if err := os.WriteFile(script, []byte(workload), 0644); err != nil {
 		return finish(err)
 	}
@@ -180,6 +206,22 @@ func Run(ctx context.Context, plan Plan, envFile, output string, progress io.Wri
 	for _, round := range result.Schedule {
 		for _, target := range round.Targets {
 			client := clients[target]
+			workloadScript, setupScript, resetScript := script, filepath.Join(output, "setup.sql"), filepath.Join(output, "reset.sql")
+			if plan.managed != nil {
+				if managedRuns[target] == nil {
+					runtime, err := prepareManaged(plan, target, output)
+					if err != nil {
+						return finish(err)
+					}
+					managedRuns[target] = runtime
+					result.Managed.Targets[target] = runtime.proof
+					if err := saveResult(output, result); err != nil {
+						return finish(err)
+					}
+				}
+				directory := managedRuns[target].directory
+				workloadScript, setupScript, resetScript = filepath.Join(directory, "workload.sql"), filepath.Join(directory, "setup.sql"), filepath.Join(directory, "reset.sql")
+			}
 			if existing, checked := result.Targets[target]; checked {
 				if existing.Error != "" {
 					continue
@@ -203,8 +245,8 @@ func Run(ctx context.Context, plan Plan, envFile, output string, progress io.Wri
 				} else {
 					result.Capacity[target] = 0
 				}
-				if plan.SetupSQL != "" {
-					setup := runStateScript(ctx, client, filepath.Join(output, "setup.sql"), filepath.Join(output, target+"-setup"))
+				if plan.SetupSQL != "" || plan.managed != nil {
+					setup := runStateScript(ctx, client, setupScript, filepath.Join(output, target+"-setup"))
 					result.Targets[target] = TargetInfo{ServerVersion: serverVersion, Setup: setup}
 					if setup.Status != "completed" {
 						return finish(fmt.Errorf("%s setup failed: %s", target, setup.Error))
@@ -237,13 +279,25 @@ func Run(ctx context.Context, plan Plan, envFile, output string, progress io.Wri
 					fmt.Fprintf(progress, "Requested arrival rate: %g iterations/s\n", level.rate)
 				}
 				reset := func(phase **Phase, label string) error {
-					if statePolicy(plan.Scenario) != "reset-per-phase" {
+					if statePolicy(plan.Scenario) != "reset-per-phase" && statePolicy(plan.Scenario) != managedPolicy {
 						return nil
 					}
-					*phase = runStateScript(ctx, client, filepath.Join(output, "reset.sql"), filepath.Join(output, stepPrefix+"-"+label))
+					*phase = runStateScript(ctx, client, resetScript, filepath.Join(output, stepPrefix+"-"+label))
 					if (*phase).Status != "completed" {
 						current.Status = "error"
 						return fmt.Errorf("%s %d clients %s failed: %s", target, concurrency, label, (*phase).Error)
+					}
+					return saveResult(output, result)
+				}
+				observe := func(observation **BalanceObservation, label string, expected *int64) error {
+					if plan.managed == nil {
+						return nil
+					}
+					*observation = observeBalances(ctx, client, managedRuns[target].proof.Schema, filepath.Join(output, stepPrefix+"-"+label))
+					observed := *observation
+					if observed.Phase.Status != "completed" || observed.Rows != plan.Dataset.Identity.Counts["dim_customers"] || (expected != nil && observed.Writes != *expected) {
+						current.Status = "error"
+						return fmt.Errorf("%s managed balance observation failed: %s; rows=%d writes=%d", target, observed.Phase.Error, observed.Rows, observed.Writes)
 					}
 					return saveResult(output, result)
 				}
@@ -251,7 +305,12 @@ func Run(ctx context.Context, plan Plan, envFile, output string, progress io.Wri
 					if err := reset(&current.ResetBeforeWarmup, "reset-before-warmup"); err != nil {
 						return finish(err)
 					}
-					current.Warmup = runPhase(ctx, client, plan, level, plan.Warmup, script, filepath.Join(output, stepPrefix+"-warmup"), false)
+					current.Warmup = runPhase(ctx, client, plan, level, plan.Warmup, workloadScript, filepath.Join(output, stepPrefix+"-warmup"), false)
+					if current.Warmup.Status == "completed" {
+						if err := observe(&current.ManagedWarmup, "state-after-warmup", nil); err != nil {
+							return finish(err)
+						}
+					}
 					if err := saveResult(output, result); err != nil {
 						return finish(err)
 					}
@@ -260,7 +319,12 @@ func Run(ctx context.Context, plan Plan, envFile, output string, progress io.Wri
 					if err := reset(&current.ResetBeforeMeasurement, "reset-before-measurement"); err != nil {
 						return finish(err)
 					}
-					current.Measurement = runPhase(ctx, client, plan, level, plan.Duration, script, filepath.Join(output, stepPrefix+"-measurement"), true)
+					current.Measurement = runPhase(ctx, client, plan, level, plan.Duration, workloadScript, filepath.Join(output, stepPrefix+"-measurement"), true)
+					if current.Measurement.Status == "completed" {
+						if err := observe(&current.ManagedMeasurement, "state-after-measurement", &current.Measurement.Metrics.CompletedIterations); err != nil {
+							return finish(err)
+						}
+					}
 				}
 				if ctx.Err() != nil {
 					current.Status = "canceled"

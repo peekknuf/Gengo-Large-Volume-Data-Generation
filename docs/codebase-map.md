@@ -21,6 +21,9 @@ drives pgbench concurrency sweeps with saved JSON results and a terminal summary
 Custom SQL scripts support read-only and read/write experiments against application
 schemas with optional dataset metadata and script hashes in saved results and
 comparisons. state.go owns setup/reset execution and starting-state policies.
+The built-in `customer-balance` preset uses managed.go for owned scratch schemas,
+SQL identities, committed-write observations, and cleanup validation. run.go
+attempts final managed cleanup with a fresh context, including after cancellation.
 Available Supabase metrics accompany these experiments; broader telemetry and
 the local database reference environment remain roadmap work.
 

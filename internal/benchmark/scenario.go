@@ -65,6 +65,7 @@ type Plan struct {
 	SQL      string
 	SetupSQL string
 	ResetSQL string
+	managed  *managedScripts
 }
 
 func LoadScenario(path string) (Plan, error) {
@@ -106,11 +107,11 @@ func LoadScenario(path string) (Plan, error) {
 	if scenario.SupabaseMetrics != "" && scenario.SupabaseMetrics != "auto" && scenario.SupabaseMetrics != "off" {
 		return Plan{}, fmt.Errorf("supabase_metrics must be auto or off")
 	}
-	if (scenario.Schema != "" || scenario.Workload == "customer-lookup") && !regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,62}$`).MatchString(scenario.Schema) {
+	if (scenario.Schema != "" || scenario.Workload != "custom-sql") && !regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,62}$`).MatchString(scenario.Schema) {
 		return Plan{}, fmt.Errorf("schema must be an ASCII PostgreSQL identifier of 1 to 63 characters")
 	}
-	if scenario.Workload != "customer-lookup" && scenario.Workload != "custom-sql" {
-		return Plan{}, fmt.Errorf("version 1 supports workloads customer-lookup and custom-sql")
+	if scenario.Workload != "customer-lookup" && scenario.Workload != "custom-sql" && scenario.Workload != balanceWorkload {
+		return Plan{}, fmt.Errorf("version 1 supports workloads customer-lookup, customer-balance, and custom-sql")
 	}
 	if err := validateConnection(scenario); err != nil {
 		return Plan{}, err
@@ -219,7 +220,12 @@ func LoadScenario(path string) (Plan, error) {
 	if manifest.Version != 1 || !manifest.Complete || manifest.Identity.SchemaVersion != core.SchemaVersion || manifest.Identity.Model != "ecommerce" || manifest.Identity.Counts["dim_customers"] < 1 || manifest.DatasetID != hex.EncodeToString(hash[:]) {
 		return Plan{}, fmt.Errorf("expected a completed ecommerce manifest with valid identity and positive customer count")
 	}
-	return Plan{Scenario: scenario, Dataset: manifest, Warmup: warmup, Duration: duration, SQL: sql, SetupSQL: setupSQL, ResetSQL: resetSQL}, nil
+	plan := Plan{Scenario: scenario, Dataset: manifest, Warmup: warmup, Duration: duration, SQL: sql, SetupSQL: setupSQL, ResetSQL: resetSQL}
+	if scenario.Workload == balanceWorkload {
+		scripts := customerBalanceScripts(scenario.Schema, "__gengo_managed__", manifest.Identity.Counts["dim_customers"])
+		plan.managed = &scripts
+	}
+	return plan, nil
 }
 
 func loadSQLFile(scenarioPath, sqlPath string) (string, string, error) {

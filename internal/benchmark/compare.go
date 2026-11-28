@@ -56,6 +56,7 @@ type ComparedRateCapacity struct {
 }
 
 type RunReference struct {
+	Managed               *ManagedState         `json:"managed_state,omitempty"`
 	SupabaseMetricsStatus string                `json:"supabase_metrics_status,omitempty"`
 	SupabaseProjectRef    string                `json:"supabase_project_ref,omitempty"`
 	Name                  string                `json:"name"`
@@ -70,21 +71,22 @@ type RunReference struct {
 }
 
 type Comparison struct {
-	Version         int                    `json:"comparison_version"`
-	DatasetID       string                 `json:"dataset_id"`
-	Scenario        Scenario               `json:"scenario"`
-	WorkloadVersion int                    `json:"workload_version"`
-	WorkloadSHA256  string                 `json:"workload_sha256,omitempty"`
-	SetupSHA256     string                 `json:"setup_sha256,omitempty"`
-	ResetSHA256     string                 `json:"reset_sha256,omitempty"`
-	LoadModel       string                 `json:"load_model"`
-	StartingState   string                 `json:"starting_state"`
-	Baseline        RunReference           `json:"baseline"`
-	Candidate       RunReference           `json:"candidate"`
-	Steps           []ComparedStep         `json:"steps"`
-	Capacity        []ComparedCapacity     `json:"capacity"`
-	RateCapacity    []ComparedRateCapacity `json:"capacity_arrival_rate,omitempty"`
-	Warnings        []string               `json:"warnings"`
+	ManagedTemplates *ManagedHashes         `json:"managed_template_sha256,omitempty"`
+	Version          int                    `json:"comparison_version"`
+	DatasetID        string                 `json:"dataset_id"`
+	Scenario         Scenario               `json:"scenario"`
+	WorkloadVersion  int                    `json:"workload_version"`
+	WorkloadSHA256   string                 `json:"workload_sha256,omitempty"`
+	SetupSHA256      string                 `json:"setup_sha256,omitempty"`
+	ResetSHA256      string                 `json:"reset_sha256,omitempty"`
+	LoadModel        string                 `json:"load_model"`
+	StartingState    string                 `json:"starting_state"`
+	Baseline         RunReference           `json:"baseline"`
+	Candidate        RunReference           `json:"candidate"`
+	Steps            []ComparedStep         `json:"steps"`
+	Capacity         []ComparedCapacity     `json:"capacity"`
+	RateCapacity     []ComparedRateCapacity `json:"capacity_arrival_rate,omitempty"`
+	Warnings         []string               `json:"warnings"`
 }
 
 func ReadResult(path string) (*Result, error) {
@@ -151,8 +153,8 @@ func validateComparableResult(result *Result) error {
 	if err := validateSavedProfile(result.Scenario); err != nil {
 		return err
 	}
-	if result.Version != 1 || result.Scenario.Version != 1 || result.WorkloadVersion != 1 || (result.Scenario.Workload != "customer-lookup" && result.Scenario.Workload != "custom-sql") || result.LoadModel != loadModel(result.Scenario) {
-		return fmt.Errorf("comparison supports version-1 customer-lookup and custom-sql results")
+	if result.Version != 1 || result.Scenario.Version != 1 || result.WorkloadVersion != 1 || (result.Scenario.Workload != "customer-lookup" && result.Scenario.Workload != "custom-sql" && result.Scenario.Workload != balanceWorkload) || result.LoadModel != loadModel(result.Scenario) {
+		return fmt.Errorf("comparison supports version-1 customer-lookup, customer-balance, and custom-sql results")
 	}
 	if err := validateConnection(result.Scenario); err != nil {
 		return err
@@ -173,7 +175,7 @@ func validateComparableResult(result *Result) error {
 			return fmt.Errorf("custom SQL result requires sql_file and a valid workload SHA-256 identity")
 		}
 	} else if result.WorkloadSHA256 != "" || result.Scenario.SQLFile != "" {
-		return fmt.Errorf("customer-lookup result contains custom SQL metadata")
+		return fmt.Errorf("built-in result contains custom SQL metadata")
 	}
 	if (result.Status != "completed" && result.Status != "failed") || result.StartedAt.IsZero() || result.FinishedAt == nil || result.FinishedAt.Before(result.StartedAt) || result.PgbenchVersion == "" {
 		return fmt.Errorf("comparison requires finished experiments with recorded software versions")
@@ -229,7 +231,8 @@ func validateComparableResult(result *Result) error {
 		if !present || info.Error != "" || info.ServerVersion == "" {
 			return fmt.Errorf("cannot compare experiments with failed or missing target preflights")
 		}
-		if (result.Scenario.SetupFile != "" && !completedStatePhase(info.Setup)) || (result.Scenario.SetupFile == "" && info.Setup != nil) {
+		requiresSetup := result.Scenario.SetupFile != "" || result.Scenario.Workload == balanceWorkload
+		if (requiresSetup && !completedStatePhase(info.Setup)) || (!requiresSetup && info.Setup != nil) {
 			return fmt.Errorf("saved result has incomplete or unexpected setup phases")
 		}
 		for _, level := range loadLevels(result.Scenario) {
@@ -345,6 +348,7 @@ func Compare(baseline, candidate *Result) (*Comparison, error) {
 	}
 	reference := func(result *Result) RunReference {
 		ref := RunReference{Name: result.Scenario.Name, StartedAt: result.StartedAt, Status: result.Status, PgbenchVersion: result.PgbenchVersion, Targets: result.Targets, ConnectionMode: connectionMode(result.Scenario), Protocol: result.Scenario.Protocol}
+		ref.Managed = result.Managed
 		if telemetry := result.SupabaseMetrics; telemetry != nil {
 			ref.SupabaseMetricsStatus, ref.SupabaseProjectRef = telemetry.Status, telemetry.ProjectRef
 		}
@@ -367,6 +371,10 @@ func Compare(baseline, candidate *Result) (*Comparison, error) {
 		comparison.Warnings = append(comparison.Warnings, "Profile identities differ; resolved workload and measurement settings match.")
 	}
 	comparison.WorkloadSHA256 = baseline.WorkloadSHA256
+	if baseline.Managed != nil {
+		hashes := baseline.Managed.Templates
+		comparison.ManagedTemplates = &hashes
+	}
 	comparison.SetupSHA256 = baseline.SetupSHA256
 	comparison.ResetSHA256 = baseline.ResetSHA256
 	if baseline.Scenario.Protocol != candidate.Scenario.Protocol {

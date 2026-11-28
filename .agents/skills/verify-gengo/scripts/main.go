@@ -29,22 +29,23 @@ import (
 )
 
 type verification struct {
-	Evidence             string   `json:"evidence"`
-	Schema               string   `json:"schema"`
-	Targets              []string `json:"targets"`
-	Status               string   `json:"status"`
-	Database             string   `json:"database"`
-	CleanupVerified      bool     `json:"cleanup_verified"`
-	MetricsVerified      bool     `json:"metrics_verified"`
-	ProfilesVerified     bool     `json:"profiles_verified"`
-	DatasetSizesVerified bool     `json:"dataset_sizes_verified"`
-	Error                string   `json:"error,omitempty"`
-	ctx                  context.Context
-	binary               string
-	envFile              string
-	requireMetrics       bool
-	profiles             bool
-	datasetSizes         bool
+	Evidence              string   `json:"evidence"`
+	Schema                string   `json:"schema"`
+	Targets               []string `json:"targets"`
+	Status                string   `json:"status"`
+	Database              string   `json:"database"`
+	CleanupVerified       bool     `json:"cleanup_verified"`
+	MetricsVerified       bool     `json:"metrics_verified"`
+	ProfilesVerified      bool     `json:"profiles_verified"`
+	DatasetSizesVerified  bool     `json:"dataset_sizes_verified"`
+	ManagedWritesVerified bool     `json:"managed_writes_verified"`
+	Error                 string   `json:"error,omitempty"`
+	ctx                   context.Context
+	binary                string
+	envFile               string
+	requireMetrics        bool
+	profiles              bool
+	datasetSizes          bool
 }
 
 func main() {
@@ -355,6 +356,10 @@ func verify(envFile, targets, evidence string, offline, doctor, requireMetrics, 
 	if observed != "0" {
 		return fmt.Errorf("write workload did not restore its baseline")
 	}
+	if err = v.managedWriteExperiments(client); err != nil {
+		return err
+	}
+	v.ManagedWritesVerified = true
 	if v.profiles {
 		if err = v.profileExperiments(); err != nil {
 			return err

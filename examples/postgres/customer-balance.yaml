@@ -1,0 +1,17 @@
+version: 1
+name: customer-balance
+dataset: ../../data/ecommerce
+schema: gengo_ecommerce
+targets: [direct]
+workload: customer-balance
+seed: 0
+protocol: simple
+concurrency: [1, 2, 4]
+repetitions: 3
+target_order: rotate
+warmup: 2s
+duration: 5s
+thresholds:
+  max_p95_ms: 250
+  max_error_rate: 0
+  min_tps: 1

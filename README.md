@@ -46,6 +46,10 @@ See [custom SQL](docs/custom-sql.md) and `examples/postgres/custom.yaml`.
 For writes, declare `access_mode: read-write` with a reset or reuse policy.
 See [read/write experiments](docs/write-workloads.md) and
 `examples/postgres/custom-write.yaml`.
+For a built-in read/write workload with automatic state restoration, use
+`workload: customer-balance` without SQL files. See
+[managed writes](docs/managed-write-workload.md) and
+`examples/postgres/customer-balance.yaml`.
 
 Sweep requested iterations per second with a fixed client count using
 `examples/postgres/arrival.yaml`. See [arrival-rate tests](docs/arrival-rates.md)

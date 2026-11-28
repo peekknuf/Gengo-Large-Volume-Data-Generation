@@ -120,5 +120,7 @@ source-file snapshotting, cancellation, and comparison compatibility. Build,
 vet, and the full Windows suite passed with `GENGO_TEST_SIZE_GB=0.00001` for
 generation fixtures. These short runs verify behavior, not endpoint capacity.
 
-Built-in write presets remain a separate increment. Custom scripts can already
-exercise inserts, updates, deletes, and mixed reads/writes under these policies.
+The [built-in customer balance preset](managed-write-workload.md) generates its
+own SQL and private state, resets each phase, and attempts owned-state cleanup
+even after cancellation. Custom scripts retain the policies described above and
+can exercise inserts, updates, deletes, and other mixed reads/writes.

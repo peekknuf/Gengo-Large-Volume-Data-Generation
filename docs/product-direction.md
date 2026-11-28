@@ -90,8 +90,9 @@ for running them. See [Supabase metrics](supabase-metrics.md).
 Named quick/thorough profiles now supply versioned defaults for warm-up,
 duration, repetitions, load steps, and endpoint ordering. Explicit scenario
 overrides and resolved saved settings keep comparisons reproducible. See
-[experiment profiles](experiment-profiles.md). Built-in write presets with
-managed state restoration remain open.
+[experiment profiles](experiment-profiles.md). The built-in `customer-balance`
+preset now provides committed read/write transactions with managed state
+restoration. See [managed write workloads](managed-write-workload.md).
 
 ## Verification and performance experiments
 
@@ -114,8 +115,16 @@ count/constraint/join audits and verified cleanup at every size. See
 [dataset-size experiments](dataset-size-experiments.md) for fixed controls and
 retained evidence. These short runs do not establish production capacity.
 
-The next workload feature is built-in write presets with restoration of
-Gengo-managed state. Custom SQL setup/reset policies already support writes.
+The first built-in write preset, `customer-balance`, creates independent mutable
+state per run and endpoint, restores zero balances between phases, reconciles
+committed increments with measured iterations, and attempts owned-state cleanup
+after success, errors, or cancellation. Direct live checks on 28 November 2026
+passed overlapping runs, warm-up/measurement cancellation, ownership refusal,
+transactional cleanup rollback, repeated cleanup, and cleanup when evidence is
+unwritable. Custom SQL setup/reset policies retain their existing behavior.
+Prepared-protocol CLI runs and offline comparisons also passed across direct,
+shared Supavisor, and dedicated PgBouncer endpoints: 12 measured steps with
+matching committed-write counts and six distinct, verified-removed schemas.
 
 Endpoint comparisons are explicit experiments for pooling, connection churn,
 bursts, protocols, or behavior under higher load. Keep endpoint support and its
@@ -172,7 +181,7 @@ Concrete abstractions are introduced alongside working implementations.
 
 - [x] Read-only custom SQL files with workload identity in saved results and comparisons.
 - [x] Custom read/write workloads with setup, reset, and explicit state-reuse policies.
-- [ ] Built-in write presets with restoration of Gengo-managed state.
+- [x] First built-in read/write preset with restoration of Gengo-managed state.
 - [x] Target arrival-rate tests with requested and achieved load measurements.
 - [x] Connection churn, bursts, and supported protocol comparisons.
 - [x] Repetitions, rotating endpoint order, aggregate statistics, and explicit capacity pass rules.

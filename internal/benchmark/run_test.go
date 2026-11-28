@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -33,11 +34,11 @@ func init() {
 		file.Close()
 		contents, _ := os.ReadFile(path)
 		failure := os.Getenv("GENGO_STATE_FAIL")
-		if failure == event || (strings.HasPrefix(failure, "reset-") && event == "reset" && failure == fmt.Sprintf("reset-%d", strings.Count(string(contents), "reset\n"))) {
+		if slices.Contains(strings.Split(failure, ","), event) || (strings.HasPrefix(failure, "reset-") && event == "reset" && failure == fmt.Sprintf("reset-%d", strings.Count(string(contents), "reset\n"))) {
 			fmt.Fprintln(os.Stderr, "state failure "+os.Getenv("PGPASSWORD"))
 			os.Exit(2)
 		}
-		if failure == "cancel" && event == "warmup" {
+		if (failure == "cancel" && event == "warmup") || (failure == "cancel-measurement" && event == "measurement") {
 			time.Sleep(time.Minute)
 		}
 	}
@@ -49,7 +50,11 @@ func init() {
 		os.Exit(0)
 	}
 	if strings.Contains(arguments, "--set=ON_ERROR_STOP=on") {
-		if mode == "state" {
+		if mode == "state" || mode == "managed" {
+			if mode == "managed" && strings.Contains(arguments, "DO $gengo$") {
+				stateEvent("cleanup")
+				os.Exit(0)
+			}
 			for index, argument := range os.Args[1:] {
 				if argument == "--file" {
 					if !strings.Contains(arguments, "--single-transaction") {
@@ -59,6 +64,18 @@ func init() {
 					stateEvent(strings.TrimSuffix(filepath.Base(path), ".sql"))
 					os.Exit(0)
 				}
+			}
+			if mode == "managed" {
+				if strings.Contains(arguments, "COALESCE(sum(balance)") {
+					if os.Getenv("GENGO_STATE_FAIL") == "observation" {
+						fmt.Println("3|5")
+					} else {
+						fmt.Println("3|4")
+					}
+				} else {
+					fmt.Println("17.12|3|1|3|3")
+				}
+				os.Exit(0)
 			}
 			fmt.Println("17.12")
 			os.Exit(0)
@@ -119,7 +136,7 @@ func init() {
 	if mode == "repeat-cancel" && strings.Contains(arguments, "rep-2-") {
 		time.Sleep(time.Minute)
 	}
-	if mode == "state" {
+	if mode == "state" || mode == "managed" {
 		if strings.Contains(arguments, "--log-prefix=") {
 			stateEvent("measurement")
 		} else {

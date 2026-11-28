@@ -53,7 +53,7 @@ one point lookup. The built-in workload version is 1. The workload seed is
 separate from the dataset generation seed; both are recorded in results. Seed
 zero is valid. A seed does not make timing or concurrent scheduling reproducible.
 
-Version 1 accepts `customer-lookup` and `custom-sql` with simple, extended, or
+Version 1 accepts `customer-lookup`, `customer-balance`, and `custom-sql` with simple, extended, or
 prepared SQL protocols. Persistent connections and one pgbench worker are the
 baseline. See [connection experiments](connection-experiments.md) for reconnects,
 bounded bursts, and their timing contracts. For customer lookups,
@@ -186,6 +186,7 @@ interpretation limits.
 Custom [read/write experiments](write-workloads.md) support setup, reset, and
 declared state reuse. [Repeated experiments](repeated-experiments.md) add warm-up
 and measurement per repetition, rotating endpoint order, aggregate variation,
-and an explicit capacity pass rule. Named experiment profiles, built-in write
-presets, backend telemetry, and a local PostgreSQL/PgBouncer reference environment
-remain roadmap work.
+and an explicit capacity pass rule. [Named profiles](experiment-profiles.md), the
+[built-in balance workload](managed-write-workload.md), and available
+[Supabase metrics](supabase-metrics.md) also work. Additional backend telemetry
+and a local PostgreSQL/PgBouncer reference environment remain roadmap work.

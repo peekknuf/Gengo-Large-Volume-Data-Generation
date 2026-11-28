@@ -73,6 +73,10 @@ disables the separate opt-in live tests during the initial test pass. The helper
 then performs its own explicit live CLI checks. Success means exit code zero,
 `summary.json` status `passed`, database `verified`, and `cleanup_verified: true`.
 Read the summary rather than treating a command's `PASS` line as the whole proof.
+Routine verification also requires `managed_writes_verified: true`. It runs two
+prepared-protocol `customer-balance` experiments with two repetitions, observes
+committed writes, compares saved runs, checks each scratch schema is absent,
+and compares imported customer fingerprints before and after.
 
 The tracked `.githooks/pre-commit` hook runs this routine direct-endpoint smoke
 check before commits. Enable it per clone with `git config --local core.hooksPath .githooks`.
@@ -144,7 +148,8 @@ The live path drives five mapped features:
    rotating target order, a prepared-protocol connection burst, and an extended
    protocol arrival-rate write/reset experiment. Database audit rows prove warm-up
    writes were reset and measured writes match saved iterations. The counter must
-   finish at zero.
+   finish at zero. Built-in managed balance runs prove committed-write accounting,
+   independent scratch allocations, comparison compatibility, and final cleanup.
 5. [Comparisons](features/comparisons.md): compare two independently saved lookup
    results and check the saved comparison's dataset identity and target coverage.
 

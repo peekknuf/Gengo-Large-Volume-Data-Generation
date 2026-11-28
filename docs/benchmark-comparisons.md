@@ -53,7 +53,11 @@ Custom SQL results require a valid `workload_sha256`. Changed SQL is rejected
 even if the filename is unchanged. Original SQL files are not needed for offline
 comparison. Runs without datasets can only compare with other runs without
 datasets; application data equivalence is the operator's responsibility.
-Setup and required reset phases must have completed successfully. State-reuse
+Setup and required reset phases must have completed successfully. The built-in
+`customer-balance` preset also requires final owned-state cleanup, recognized
+canonical and rendered SQL identities, and committed-write observations that
+match measured iterations. Random scratch schema names can differ between runs.
+See [managed write workloads](managed-write-workload.md). State-reuse
 comparisons warn that matching scripts do not prove equivalent starting data.
 Steps are paired by
 target label and client count, not by their array position. PostgreSQL or pgbench
