@@ -78,6 +78,11 @@ header override; Parquet timestamps use microseconds. Removing these distinction
 would change behavior or memory use. Shared writer lifecycle already lives in
 `WriteCSVFile`, `CreateTypedParquetWriter`, and `WriteTypedBatch`.
 
+Generic and typed ecommerce Parquet schemas use one model-tag mapper in
+`formats/parquet.go`. Generic fields remain nullable and typed fields remain
+required. Optimized append loops remain separate; their position/type contracts
+are checked by reading actual Parquet files.
+
 Manifest validation differs intentionally. Import planning requires ecommerce CSV,
 exact schema tables, real regular files, matching sizes/headers, and reconciled
 rows. It checks a nonempty dataset ID without rehashing. Benchmark loading requires

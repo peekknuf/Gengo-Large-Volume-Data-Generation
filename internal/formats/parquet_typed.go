@@ -3,6 +3,7 @@ package formats
 import (
 	"fmt"
 	"os"
+	"reflect"
 
 	ecommercemodels "github.com/peekknuf/Gengo/internal/models/ecommerce"
 
@@ -51,14 +52,10 @@ func WriteOrderHeadersToParquetTyped(headers []ecommercemodels.OrderHeader, targ
 		return nil
 	}
 
-	schema := arrow.NewSchema([]arrow.Field{
-		{Name: "order_id", Type: arrow.PrimitiveTypes.Int32, Nullable: false},
-		{Name: "customer_id", Type: arrow.PrimitiveTypes.Int32, Nullable: false},
-		{Name: "shipping_address_id", Type: arrow.PrimitiveTypes.Int32, Nullable: false},
-		{Name: "billing_address_id", Type: arrow.PrimitiveTypes.Int32, Nullable: false},
-		{Name: "order_timestamp", Type: arrow.FixedWidthTypes.Timestamp_us, Nullable: false},
-		{Name: "order_status", Type: arrow.BinaryTypes.String, Nullable: false},
-	}, nil)
+	schema, err := buildArrowSchema(reflect.TypeOf(ecommercemodels.OrderHeader{}), false)
+	if err != nil {
+		return fmt.Errorf("failed to build schema for OrderHeader: %w", err)
+	}
 
 	file, writer, builder, err := CreateTypedParquetWriter(schema, targetFilename)
 	if err != nil {
@@ -115,14 +112,10 @@ func WriteOrderItemsToParquetTyped(items []ecommercemodels.OrderItem, targetFile
 		return nil
 	}
 
-	schema := arrow.NewSchema([]arrow.Field{
-		{Name: "order_item_id", Type: arrow.PrimitiveTypes.Int32, Nullable: false},
-		{Name: "order_id", Type: arrow.PrimitiveTypes.Int32, Nullable: false},
-		{Name: "product_id", Type: arrow.PrimitiveTypes.Int32, Nullable: false},
-		{Name: "quantity", Type: arrow.PrimitiveTypes.Int32, Nullable: false},
-		{Name: "unit_price", Type: arrow.PrimitiveTypes.Float64, Nullable: false},
-		{Name: "discount", Type: arrow.PrimitiveTypes.Float64, Nullable: false},
-	}, nil)
+	schema, err := buildArrowSchema(reflect.TypeOf(ecommercemodels.OrderItem{}), false)
+	if err != nil {
+		return fmt.Errorf("failed to build schema for OrderItem: %w", err)
+	}
 
 	file, writer, builder, err := CreateTypedParquetWriter(schema, targetFilename)
 	if err != nil {

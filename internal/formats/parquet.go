@@ -55,7 +55,7 @@ func WriteSliceToParquet(data interface{}, targetFilename string) (err error) {
 	if elemType.Kind() != reflect.Struct {
 		return fmt.Errorf("WriteSliceToParquet expected slice of structs/pointers, got %s", elemType.Kind())
 	}
-	schema, err := buildArrowSchema(elemType)
+	schema, err := buildArrowSchema(elemType, true)
 	if err != nil {
 		return fmt.Errorf("failed to build schema for %s: %w", elemType.Name(), err)
 	}
@@ -176,7 +176,7 @@ func getParquetFieldName(field reflect.StructField) string {
 }
 
 // buildArrowSchema creates an Arrow schema from a Go struct type via reflection.
-func buildArrowSchema(structType reflect.Type) (*arrow.Schema, error) {
+func buildArrowSchema(structType reflect.Type, nullable bool) (*arrow.Schema, error) {
 	fields := make([]arrow.Field, 0, structType.NumField())
 	for i := 0; i < structType.NumField(); i++ {
 		field := structType.Field(i)
@@ -215,7 +215,7 @@ func buildArrowSchema(structType reflect.Type) (*arrow.Schema, error) {
 		default:
 			return nil, fmt.Errorf("unsupported field kind: %s", fieldType.Kind())
 		}
-		fields = append(fields, arrow.Field{Name: fieldName, Type: arrowType, Nullable: true})
+		fields = append(fields, arrow.Field{Name: fieldName, Type: arrowType, Nullable: nullable})
 	}
 	return arrow.NewSchema(fields, nil), nil
 }

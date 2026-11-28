@@ -41,7 +41,8 @@ not requested for this refactoring baseline.
 | 1 | Dataset contract ownership and canonical identity hashing, with dependency and historical compatibility checks | Committed as `cff7b66`; live hook passed |
 | 2 | Core-owned row plans and direct scalar fact APIs | Committed as `c221158`; live hook passed |
 | 3 | Canonical dotenv/process settings loader | Committed as `69de038`; live hook passed |
-| 4 | Canonical PostgreSQL target lookup across clients and experiments | Independently reviewed; targeted tests and guard probe passed; live hook pending |
+| 4 | Canonical PostgreSQL target lookup across clients and experiments | Committed as `2628416`; live hook passed |
+| 5 | Model-derived schemas for typed ecommerce Parquet writers | Reviewed; baseline/output checks and guard probes passed; live hook pending |
 
 ## Prioritized task pool
 
@@ -49,7 +50,7 @@ not requested for this refactoring baseline.
 | --- | --- | --- | --- |
 | 1 | Separate dataset contracts from generation orchestration | Benchmark imports core only for manifest types; three production hash implementations | Completed in `cff7b66` |
 | 2 | Give resolved row plans consistent ownership | All four plans now belong to core; fact generators take only consumed counts | Completed in `c221158` |
-| 3 | Consolidate environment precedence and target metadata | PostgreSQL client and metrics independently load dotenv then process values and map target names | Loader completed in `69de038`; target mapping in batch 4 |
+| 3 | Consolidate environment precedence and target metadata | PostgreSQL client and metrics independently load dotenv then process values and map target names | Completed in `69de038` and `2628416` |
 | 4 | Share scalar scenario rules across input and saved-result boundaries | Durations and thresholds are repeated; keep distinct completeness and compatibility policies | Investigate |
 | 5 | Reduce repeated phase recording | Workload, setup/reset, and balance observations repeat timing and log plumbing; cleanup needs a fresh context | Investigate; require lifecycle audit tests |
 | 6 | Consolidate table-name metadata | Identity construction and writers repeat logical names; optimized encoders remain intentional | Investigate; historical output proof required |
@@ -153,3 +154,26 @@ tests, including the new target cases, with no actionable findings. Its test
 limitation prompted a stronger unsupported-target fixture: preflight, capacity,
 and step names now agree on the unknown target, and the test requires the
 unsupported-target diagnostic rather than accepting a later metadata error.
+
+Batch 4 committed as `2628416` after the live hook passed. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-verify-3187415358/summary.json`.
+Cleanup is verified and the private binary is absent.
+
+## Batch 5 evidence
+
+An independent source preflight confirmed the typed and generic ecommerce Arrow
+schemas differ only in nullability. The new actual-file contract test passed
+against the old literals, then passed after mapper reuse. Existing format, core,
+and architecture tests passed. See [schema decision](adr-005-arrow-schema-mapping.md).
+
+The original `8756b8c` CLI and batch-5 candidate produce all 90 data files with
+identical bytes; all eight identities and manifest file metadata match. Evidence
+is `C:/Users/peekk/AppData/Local/Temp/gengo-compatibility-jxdce44b/summary.json`.
+A duplicate-constructor probe was rejected by the AST rule. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-schema-probe-849xvbt7/rejection.log`.
+
+Independent gpt-6-astra review confirmed the schema migration and rehashed all
+90 file pairs. Its low-severity guard finding was fixed by resolving the Arrow
+import alias before matching `NewSchema`. A follow-up probe accepted an unrelated
+receiver method and rejected an aliased Arrow call. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-schema-alias-probe-0c_7pxan/checks.log`. No production correctness findings remain.

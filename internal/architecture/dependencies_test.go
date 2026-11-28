@@ -61,10 +61,17 @@ func TestPackageBoundaries(t *testing.T) {
 		if _, ok := edges[owner]; !ok {
 			edges[owner] = nil
 		}
+		arrowPackage := ""
 		for _, spec := range file.Imports {
 			dependency, err := strconv.Unquote(spec.Path.Value)
 			if err != nil {
 				return err
+			}
+			if dependency == "github.com/apache/arrow-go/v18/arrow" {
+				arrowPackage = "arrow"
+				if spec.Name != nil {
+					arrowPackage = spec.Name.Name
+				}
 			}
 			if owner == "dataset" && strings.Contains(strings.Split(dependency, "/")[0], ".") {
 				t.Errorf("dataset must depend only on the standard library: %s", dependency)
@@ -87,6 +94,13 @@ func TestPackageBoundaries(t *testing.T) {
 			}
 		}
 		ast.Inspect(file, func(node ast.Node) bool {
+			if call, ok := node.(*ast.CallExpr); ok && owner == "formats" && filepath.Base(path) != "parquet.go" {
+				if selector, ok := call.Fun.(*ast.SelectorExpr); ok && selector.Sel.Name == "NewSchema" {
+					if name, ok := selector.X.(*ast.Ident); ok && name.Name == arrowPackage {
+						t.Errorf("Arrow schema construction belongs to parquet.go, found in %s", path)
+					}
+				}
+			}
 			literal, ok := node.(*ast.BasicLit)
 			if !ok || literal.Kind != token.STRING {
 				return true
