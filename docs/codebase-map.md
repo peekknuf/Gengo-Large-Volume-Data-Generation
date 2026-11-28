@@ -48,7 +48,7 @@ product-direction.md for the agreed order.
 | Step | Implementation and responsibility |
 | --- | --- |
 | Command | main.go uses Cobra and resolves generation.Config, including an omitted seed and reference date. |
-| Row plan | core.GetUserInput resolves the model, approximate size, format, and row overrides, and prints the resulting counts. |
+| Row plan | generation_input.go owns prompts and count display; core.ResolveRowPlan resolves canonical metadata, sizing, overrides, and prerequisites without terminal I/O. |
 | Validation | core.validateRowPlan checks supported counts and parent prerequisites before generation. |
 | Run | core.GenerateRun creates a fresh Inventory and sibling staging directory, then dispatches model-specific orchestration. |
 | Dimensions | Simulation functions use per-table streams and faker instances. Dimensions stay resident for relationships and sampling. |

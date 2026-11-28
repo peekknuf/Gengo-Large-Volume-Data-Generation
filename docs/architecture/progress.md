@@ -47,7 +47,8 @@ not requested for this refactoring baseline.
 | 6 | Common duration and base-threshold rules at both artifact boundaries | Committed as `bc9b17f`; live hook passed |
 | 7 | Command-local generation state and root factories | Committed as `61aaf77`; live hook passed |
 | 8 | One canonical generation entry point | Committed as `5221c35`; live hook passed |
-| 9 | Canonical buffered CSV resource lifetime | Independently reviewed; protocol and 110-file checks passed; live hook pending |
+| 9 | Canonical buffered CSV resource lifetime | Committed as `6e6f9fd`; live hook passed |
+| 10 | Pure row planning with CLI-owned prompt/display | Independently reviewed; direct/transcript/data/boundary checks passed; live hook pending |
 
 ## Prioritized task pool
 
@@ -62,7 +63,7 @@ not requested for this refactoring baseline.
 | 7 | Ecommerce Parquet field mapping | Generic/typed schemas share model-derived mapping; writer policies remain distinct | Complete, `c783094` |
 | 8 | Phase recording | Context choice, log permissions, parsing, and cancellation cleanup differ. A timestamp-only wrapper adds another place to trace three explicit lines | Assessed; retain explicit functions |
 | 9 | Logical-table registry | Current naming is a persisted cross-model contract. A registry needs a concrete schema/identity migration design and historical fixtures | Pending architecture confirmation |
-| 10 | Retail CSV lifecycle reuse | Focused three-candidate design preserves creation policies and 64 MiB buffers while sharing terminal flush/close ownership | Batch 9; row encoders retained |
+| 10 | Retail CSV lifecycle reuse | Focused three-candidate design preserves creation policies and 64 MiB buffers while sharing terminal flush/close ownership | Complete, `6e6f9fd`; row encoders retained |
 | 11 | Generation cancellation and process budgets | Existing product backlog; affects execution contracts and allocation policy | Pending product/architecture confirmation |
 | 12 | Resolved scenario state or runner replacement | Changes defaults, checkpoints, continuation, reset placement, and fresh-context cleanup | Pending architecture confirmation |
 | 13 | Standalone simulation input contract | Core guards current callers. Medical direct calls retain existing unchecked negative/empty-dimension behavior | Pending a separate API-contract decision; no new behavior introduced |
@@ -323,3 +324,36 @@ Independent gpt-6-astra review found no batch-9 findings, confirmed unchanged
 row/RNG/cancellation/periodic-flush code with a whitespace-insensitive diff, and
 reran format, retail, and architecture tests. The ownership comment was retained
 as an API contract. The live hook remains the commit gate.
+
+Batch 9 committed as `6e6f9fd` after full tests/vet/build and the routine live CLI
+hook passed. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-verify-2932305415/summary.json`.
+Cleanup is verified and the private binary is absent.
+
+## Batch 10: planning and terminal separation
+
+The generation input facade was core's only utils dependency. Three sketches and
+a cross-judge selected shared scalar validators plus one pure `ResolveRowPlan`
+returning canonical model/counts/format, and a CLI-owned borrowed-stream adapter.
+There are no new wrapper types, partial RunPlan objects, modes, or registries.
+The old `GetUserInput` API is removed and all callers migrated.
+See [input-boundary decision](adr-010-generation-input.md).
+
+A clean `6e6f9fd` binary captured 20 transcripts before implementation. The
+candidate matches all stdout, stderr, exit codes, and absence of file writes.
+Cases cover all summaries, aliases, interactive/blank/EOF input, early validation,
+counts before directory input, overrides, and overflow. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-input-compatibility-mpwljjh5/summary.json`.
+
+Pure planner, borrowed-stream adapter, core, and architecture tests pass. The
+normal binary comparison retains all six help cases, 90 data files, identities,
+and manifest file metadata. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-compatibility-m4hjt3qd/summary.json`.
+Injected terminal I/O and core->utils imports fail the expected ownership checks.
+Probe evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-planning-boundary-probes-8aehm80w`.
+
+Independent gpt-6-astra review found no batch-10 findings, reran root/core/
+architecture tests, checked all 20 saved transcript pairs and empty case
+directories, and independently rehashed 90 data-file pairs. No code/comment
+findings remain; the tracked live hook is the commit gate.

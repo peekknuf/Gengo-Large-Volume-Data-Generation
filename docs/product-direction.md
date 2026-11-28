@@ -168,6 +168,7 @@ Concrete abstractions are introduced alongside working implementations.
 - [x] Fresh scenarios and saved results share duration and base-threshold validity rules with preserved diagnostics.
 - [x] Root and generation command factories own their mutable options; command-instance isolation is verified.
 - [x] Generic and retail CSV paths share buffered-resource ownership with preserved buffer sizes, diagnostics, and failed-writer inventory behavior.
+- [x] Generation planning is terminal-free; CLI prompts and count presentation own their input/output streams and preserve interaction transcripts.
 - [ ] Linux and race-check results verified.
 - [ ] Shared worker and memory budgets for larger dataset generation.
 

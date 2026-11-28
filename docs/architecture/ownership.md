@@ -43,7 +43,7 @@ imports. Those files own plans; orchestration is the caller of simulation.
 | Owner | Responsibility and public contract | State and lifetime |
 | --- | --- | --- |
 | Root command files | Cobra factories, flags, interactive generation entry, cancellation for PostgreSQL commands, terminal output | Each root and subcommand owns local option variables; no generation option singleton |
-| core input/sizing/validation/row_counts | Own all four model plans; resolve model, format, counts, overrides, prerequisites | Resolved row plan per run; no database state |
+| core input/sizing/validation/row_counts | Own all four model plans; pure ResolveRowPlan and shared scalar parsing; size, overrides, prerequisites | Resolved row plan per run; no terminal or database state |
 | core orchestration/run | `GenerateRun`, dependency ordering, staged publication, observed counts, identity construction | Resident dimensions and staging directory per run; fresh inventory replaces any supplied inventory |
 | dataset | `Identity`, `Manifest`, `OutputFile`, version constants, `Identity.ID` | Plain persisted values; no defaults, I/O, generation, or validation policy |
 | generation | `Config`, streams, stable `Partitions`, `Inventory` | Table-owned random streams; bounded fact workers; locked completed-writer records per run |
@@ -59,6 +59,7 @@ imports. Those files own plans; orchestration is the caller of simulation.
 | benchmark telemetry | Optional project-wide Supabase metric snapshots | One collector per experiment; one-minute sampling; availability never affects capacity |
 | postgres | `TargetURLVariable`, `NewClient`, `Run`, `RunPgbench`, redacted process output | Environment settings snapshot, extracted credentials, subprocesses bounded by contexts |
 | environment | `Load`, uppercase keys and process-over-dotenv precedence, sanitized parse failure | New mutable settings map per call; no changes to process environment |
+| generation_input.go | Borrowed-stream CLI prompt sequencing, count presentation, output directory input | One adapter call per generation command; no global stdin/stdout access |
 | utils | Terminal logo and count formatting | No domain or run state |
 | cmd/profile | Deliberate fixed 10 GiB profiling entry | Profiling file and generation run |
 | verification helpers/tests/CI | Real CLI smoke, independent database audits, cleanup, full model/format tests | New evidence directory/schema per live helper run; Go build cache is tool-owned |

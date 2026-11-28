@@ -26,7 +26,8 @@ Parquet. PostgreSQL import planning and execution support ecommerce CSV.
 | Task | Start with |
 | --- | --- |
 | Generation flags and command | main.go |
-| Input, size planning, row overrides, prerequisites | internal/core/input.go, sizing.go, validation.go, row_counts.go |
+| Generation prompts and count display | generation_input.go |
+| Pure row planning, overrides, prerequisites | internal/core/input.go, sizing.go, validation.go, row_counts.go |
 | Model dependencies, staging, publication | internal/core/orchestrator.go |
 | Seeded streams, logical partitions, completed-writer counts | internal/generation |
 | Manifest contract and identity hashing | internal/dataset/manifest.go |

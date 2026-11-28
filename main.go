@@ -65,7 +65,7 @@ Example:
 			if dryRun && dirFlag == "" {
 				dirFlag = "data"
 			}
-			model, counts, outputFormat, dir, err := core.GetUserInput(modelType, targetGB, format, dirFlag, rowOverrides...)
+			model, counts, outputFormat, dir, err := readGenerationInput(cmd.InOrStdin(), cmd.OutOrStdout(), modelType, targetGB, format, dirFlag, rowOverrides...)
 			if err != nil {
 				return err
 			}

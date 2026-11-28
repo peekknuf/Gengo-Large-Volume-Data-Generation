@@ -20,7 +20,7 @@ const module = "github.com/peekknuf/Gengo/internal/"
 func TestPackageBoundaries(t *testing.T) {
 	allowed := map[string][]string{
 		"benchmark":               {"dataset", "environment", "postgres"},
-		"core":                    {"dataset", "formats", "generation", "models/ecommerce", "models/ecommerce-ds", "models/financial", "models/medical", "schema", "simulation/ecommerce", "simulation/ecommerce-ds", "simulation/financial", "simulation/medical", "utils"},
+		"core":                    {"dataset", "formats", "generation", "models/ecommerce", "models/ecommerce-ds", "models/financial", "models/medical", "schema", "simulation/ecommerce", "simulation/ecommerce-ds", "simulation/financial", "simulation/medical"},
 		"dataset":                 {},
 		"environment":             {},
 		"formats":                 {"models/ecommerce"},
@@ -63,6 +63,7 @@ func TestPackageBoundaries(t *testing.T) {
 		}
 		arrowPackage := ""
 		bufferPackage := ""
+		formatPackage := ""
 		for _, spec := range file.Imports {
 			dependency, err := strconv.Unquote(spec.Path.Value)
 			if err != nil {
@@ -78,6 +79,12 @@ func TestPackageBoundaries(t *testing.T) {
 				bufferPackage = "bufio"
 				if spec.Name != nil {
 					bufferPackage = spec.Name.Name
+				}
+			}
+			if dependency == "fmt" {
+				formatPackage = "fmt"
+				if spec.Name != nil {
+					formatPackage = spec.Name.Name
 				}
 			}
 			if owner == "dataset" && strings.Contains(strings.Split(dependency, "/")[0], ".") {
@@ -101,6 +108,13 @@ func TestPackageBoundaries(t *testing.T) {
 			}
 		}
 		ast.Inspect(file, func(node ast.Node) bool {
+			if call, ok := node.(*ast.CallExpr); ok && owner == "core" && slices.Contains([]string{"input.go", "sizing.go", "validation.go", "row_counts.go"}, filepath.Base(path)) {
+				if selector, ok := call.Fun.(*ast.SelectorExpr); ok {
+					if name, ok := selector.X.(*ast.Ident); ok && name.Name == formatPackage && (strings.HasPrefix(selector.Sel.Name, "Print") || strings.HasPrefix(selector.Sel.Name, "Scan") || strings.HasPrefix(selector.Sel.Name, "Fprint") || strings.HasPrefix(selector.Sel.Name, "Fscan")) {
+						t.Errorf("terminal I/O belongs to the CLI, found in core/%s", filepath.Base(path))
+					}
+				}
+			}
 			if call, ok := node.(*ast.CallExpr); ok && (owner == "formats" || strings.HasPrefix(owner, "simulation/")) && !(owner == "formats" && filepath.Base(path) == "csv.go") {
 				if selector, ok := call.Fun.(*ast.SelectorExpr); ok && (selector.Sel.Name == "NewWriterSize" || selector.Sel.Name == "NewWriter") {
 					if name, ok := selector.X.(*ast.Ident); ok && name.Name == bufferPackage {
