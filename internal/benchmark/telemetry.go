@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/joho/godotenv"
+	"github.com/peekknuf/Gengo/internal/environment"
 )
 
 const metricsInterval = time.Minute
@@ -45,24 +45,6 @@ type metricsSource struct {
 	endpoint string
 	key      string
 	client   *http.Client
-}
-
-func metricsSettings(envFile string) (map[string]string, error) {
-	settings := map[string]string{}
-	if envFile != "" {
-		values, err := godotenv.Read(envFile)
-		if err != nil {
-			return nil, fmt.Errorf("cannot read metrics environment file")
-		}
-		for key, value := range values {
-			settings[strings.ToUpper(key)] = value
-		}
-	}
-	for _, entry := range os.Environ() {
-		key, value, _ := strings.Cut(entry, "=")
-		settings[strings.ToUpper(key)] = value
-	}
-	return settings, nil
 }
 
 func configureMetrics(scenario Scenario, settings map[string]string) (*SupabaseTelemetry, *metricsSource) {
@@ -188,10 +170,10 @@ func countMetrics(contents string) int {
 }
 
 func startMetrics(ctx context.Context, scenario Scenario, envFile, output string) func() *SupabaseTelemetry {
-	settings, err := metricsSettings(envFile)
+	settings, err := environment.Load(envFile)
 	if err != nil {
 		return func() *SupabaseTelemetry {
-			return &SupabaseTelemetry{Status: "unavailable", Reason: err.Error(), IntervalSeconds: 60, Scope: "project", Samples: []MetricsSample{}}
+			return &SupabaseTelemetry{Status: "unavailable", Reason: "cannot read metrics environment file", IntervalSeconds: 60, Scope: "project", Samples: []MetricsSample{}}
 		}
 	}
 	telemetry, source := configureMetrics(scenario, settings)

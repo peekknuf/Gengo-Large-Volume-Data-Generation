@@ -56,15 +56,12 @@ func TestConfigureMetrics(t *testing.T) {
 	}
 }
 
-func TestMetricsSettingsPrecedence(t *testing.T) {
-	t.Setenv("SUPABASE_API_KEY", metricsKey)
-	path := filepath.Join(t.TempDir(), ".env")
-	if err := os.WriteFile(path, []byte("SUPABASE_API_KEY=file-key\nSUPABASE_URL=https://project.supabase.co\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	settings, err := metricsSettings(path)
-	if err != nil || settings["SUPABASE_API_KEY"] != metricsKey {
-		t.Fatal("process key must override dotenv")
+func TestMetricsSettingsFailure(t *testing.T) {
+	directory := t.TempDir()
+	stop := startMetrics(t.Context(), Scenario{}, filepath.Join(directory, "missing.env"), directory)
+	telemetry := stop()
+	if telemetry.Status != "unavailable" || telemetry.Reason != "cannot read metrics environment file" || len(telemetry.Samples) != 0 {
+		t.Fatalf("unexpected settings failure: %+v", telemetry)
 	}
 }
 

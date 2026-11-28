@@ -6,12 +6,11 @@ import (
 	"fmt"
 	"io"
 	"net/url"
-	"os"
 	"os/exec"
 	"sort"
 	"strings"
 
-	"github.com/joho/godotenv"
+	"github.com/peekknuf/Gengo/internal/environment"
 )
 
 type Client struct {
@@ -22,19 +21,9 @@ type Client struct {
 }
 
 func NewClient(target, envFile string) (*Client, error) {
-	settings := make(map[string]string)
-	if envFile != "" {
-		values, err := godotenv.Read(envFile)
-		if err != nil {
-			return nil, fmt.Errorf("cannot read environment file; check its path and dotenv syntax")
-		}
-		for key, value := range values {
-			settings[strings.ToUpper(key)] = value
-		}
-	}
-	for _, entry := range os.Environ() {
-		key, value, _ := strings.Cut(entry, "=")
-		settings[strings.ToUpper(key)] = value
+	settings, err := environment.Load(envFile)
+	if err != nil {
+		return nil, err
 	}
 	variable := ""
 	switch target {

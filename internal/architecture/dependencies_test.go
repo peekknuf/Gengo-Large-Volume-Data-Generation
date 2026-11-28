@@ -18,16 +18,17 @@ const module = "github.com/peekknuf/Gengo/internal/"
 
 func TestPackageBoundaries(t *testing.T) {
 	allowed := map[string][]string{
-		"benchmark":               {"dataset", "postgres"},
+		"benchmark":               {"dataset", "environment", "postgres"},
 		"core":                    {"dataset", "formats", "generation", "models/ecommerce", "models/ecommerce-ds", "models/financial", "models/medical", "schema", "simulation/ecommerce", "simulation/ecommerce-ds", "simulation/financial", "simulation/medical", "utils"},
 		"dataset":                 {},
+		"environment":             {},
 		"formats":                 {"models/ecommerce"},
 		"generation":              {},
 		"models/ecommerce":        {},
 		"models/ecommerce-ds":     {},
 		"models/financial":        {},
 		"models/medical":          {},
-		"postgres":                {},
+		"postgres":                {"environment"},
 		"schema":                  {"models/ecommerce"},
 		"simulation/ecommerce":    {"formats", "generation", "models/ecommerce"},
 		"simulation/ecommerce-ds": {"formats", "generation", "models/ecommerce-ds"},
@@ -66,6 +67,9 @@ func TestPackageBoundaries(t *testing.T) {
 			}
 			if owner == "dataset" && strings.Contains(strings.Split(dependency, "/")[0], ".") {
 				t.Errorf("dataset must depend only on the standard library: %s", dependency)
+			}
+			if dependency == "github.com/joho/godotenv" && owner != "environment" {
+				t.Errorf("dotenv decoding belongs to environment, imported by %s", owner)
 			}
 			if !strings.HasPrefix(dependency, module) {
 				continue

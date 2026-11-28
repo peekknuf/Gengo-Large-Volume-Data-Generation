@@ -16,6 +16,8 @@ flowchart TD
     Core --> Dataset[dataset: persisted manifest and identity]
     Benchmark --> Dataset
     Benchmark --> Postgres
+    Benchmark --> Environment[environment: dotenv and process snapshots]
+    Postgres --> Environment
     Core --> Simulation[simulation per model]
     Core --> Schema[schema: PostgreSQL mapping]
     Core --> Formats[formats: shared encoders]
@@ -56,6 +58,7 @@ imports. Those files own plans; orchestration is the caller of simulation.
 | benchmark comparison | `ReadResult`, `Compare`, integrity checks and compatibility policy | Offline saved values only; no database access |
 | benchmark telemetry | Optional project-wide Supabase metric snapshots | One collector per experiment; one-minute sampling; availability never affects capacity |
 | postgres | `NewClient`, `Run`, `RunPgbench`, redacted process output | Dotenv/process settings snapshot, extracted credentials, subprocesses bounded by contexts |
+| environment | `Load`, uppercase keys and process-over-dotenv precedence, sanitized parse failure | New mutable settings map per call; no changes to process environment |
 | utils | Terminal logo and count formatting | No domain or run state |
 | cmd/profile | Deliberate fixed 10 GiB profiling entry | Profiling file and generation run |
 | verification helpers/tests/CI | Real CLI smoke, independent database audits, cleanup, full model/format tests | New evidence directory/schema per live helper run; Go build cache is tool-owned |
@@ -93,7 +96,7 @@ break saved-result compatibility.
 | Area | Current mechanism and constraint |
 | --- | --- |
 | UI/design system | Terminal CLI only; Cobra, direct formatting, and lipgloss logo. No web UI or component system |
-| Configuration | CLI resolves generation defaults once; scenario profiles fill omitted YAML fields; PostgreSQL and telemetry each snapshot dotenv then overriding process values |
+| Configuration | CLI resolves generation defaults once; scenario profiles fill omitted YAML fields; environment owns dotenv/process precedence for PostgreSQL and telemetry snapshots |
 | Storage/cache | CSV/Parquet, JSON manifests/results, YAML scenarios, SQL snapshots. No application cache or ORM |
 | Errors/retries | Explicit error returns, context-bound external processes, step-level continuation, lifecycle failure abort, atomic result checkpoints. No generic retry subsystem |
 | Observability | Terminal progress, retained redacted process logs, per-phase UTC times and client metrics, optional checksummed Prometheus files |

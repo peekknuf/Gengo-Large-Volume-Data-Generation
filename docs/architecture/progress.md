@@ -39,15 +39,16 @@ not requested for this refactoring baseline.
 | Batch | Scope | Status |
 | --- | --- | --- |
 | 1 | Dataset contract ownership and canonical identity hashing, with dependency and historical compatibility checks | Committed as `cff7b66`; live hook passed |
-| 2 | Core-owned row plans and direct scalar fact APIs | Independently reviewed; output and dependency-probe checks passed; live commit gate pending |
+| 2 | Core-owned row plans and direct scalar fact APIs | Committed as `c221158`; live hook passed |
+| 3 | Canonical dotenv/process settings loader | Independently reviewed; targeted tests and dependency probe passed; live hook pending |
 
 ## Prioritized task pool
 
 | Priority | Task | Evidence and next gate | Status |
 | --- | --- | --- | --- |
 | 1 | Separate dataset contracts from generation orchestration | Benchmark imports core only for manifest types; three production hash implementations | Completed in `cff7b66` |
-| 2 | Give resolved row plans consistent ownership | All four plans now belong to core; fact generators take only consumed counts | Batch 2 |
-| 3 | Consolidate environment precedence and target metadata | PostgreSQL client and metrics independently load dotenv then process values and map target names | Investigate; preserve redaction and telemetry isolation |
+| 2 | Give resolved row plans consistent ownership | All four plans now belong to core; fact generators take only consumed counts | Completed in `c221158` |
+| 3 | Consolidate environment precedence and target metadata | PostgreSQL client and metrics independently load dotenv then process values and map target names | Environment loader in batch 3; target descriptors remain open |
 | 4 | Share scalar scenario rules across input and saved-result boundaries | Durations and thresholds are repeated; keep distinct completeness and compatibility policies | Investigate |
 | 5 | Reduce repeated phase recording | Workload, setup/reset, and balance observations repeat timing and log plumbing; cleanup needs a fresh context | Investigate; require lifecycle audit tests |
 | 6 | Consolidate table-name metadata | Identity construction and writers repeat logical names; optimized encoders remain intentional | Investigate; historical output proof required |
@@ -110,3 +111,23 @@ a tracked follow-up for the internal API, not a behavior change in batch 2.
 Independent gpt-6-astra review found no actionable batch-2 findings and rehashed
 all 90 file pairs. A deliberately injected simulation import in core sizing was
 rejected by the new source rule. Evidence is `C:/Users/peekk/AppData/Local/Temp/gengo-row-plan-probe-3kklvv46/rejection.log`.
+
+The batch-2 live hook passed full tests, vet, build, import/workloads/comparison,
+and managed writes for commit `c221158`. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-verify-2776342242/summary.json`.
+Cleanup is verified and the private binary is absent.
+
+## Batch 3 evidence
+
+The shared environment loader preserves current precedence and fresh-map
+semantics. Both callers migrated; the metrics-specific loader is removed.
+See [environment decision](adr-003-environment-settings.md). Environment,
+PostgreSQL, complete benchmark, and architecture tests passed. A fault probe
+proved the dotenv ownership check rejects decoding in a consumer. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-environment-probe-znz7hory/rejection.log`.
+Baseline live results record available metrics snapshots. Batch-3 live verification
+will inspect that availability again without changing collection requirements.
+
+Independent gpt-6-astra review reran the environment, PostgreSQL, benchmark, and
+architecture tests with no actionable findings. Its optional isolation-test
+suggestion was applied: two live maps are now mutated in both directions.
