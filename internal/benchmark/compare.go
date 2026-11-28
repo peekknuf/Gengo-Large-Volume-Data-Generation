@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/peekknuf/Gengo/internal/core"
+	"github.com/peekknuf/Gengo/internal/dataset"
 )
 
 type Change struct {
@@ -184,19 +184,18 @@ func validateComparableResult(result *Result) error {
 		return fmt.Errorf("saved result is missing dataset or workload identity metadata")
 	}
 	if custom && result.DatasetID == "" {
-		if result.Scenario.Dataset != "" || !reflect.DeepEqual(result.DatasetIdentity, core.DatasetIdentity{}) {
+		if result.Scenario.Dataset != "" || !reflect.DeepEqual(result.DatasetIdentity, dataset.Identity{}) {
 			return fmt.Errorf("saved result has dataset metadata without dataset identity")
 		}
 	} else {
 		if result.DatasetID == "" || result.DatasetIdentity.Model != "ecommerce" || result.DatasetIdentity.Counts["dim_customers"] < 1 {
 			return fmt.Errorf("saved result is missing dataset identity metadata")
 		}
-		identity, err := json.Marshal(result.DatasetIdentity)
+		id, err := result.DatasetIdentity.ID()
 		if err != nil {
 			return fmt.Errorf("invalid dataset identity metadata")
 		}
-		hash := sha256.Sum256(identity)
-		if result.DatasetIdentity.SchemaVersion != core.SchemaVersion || result.DatasetID != hex.EncodeToString(hash[:]) {
+		if result.DatasetIdentity.SchemaVersion != dataset.SchemaVersion || result.DatasetID != id {
 			return fmt.Errorf("saved dataset identity does not match its metadata")
 		}
 	}

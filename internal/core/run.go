@@ -1,8 +1,6 @@
 package core
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -12,10 +10,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/peekknuf/Gengo/internal/dataset"
 	"github.com/peekknuf/Gengo/internal/generation"
 )
-
-const SchemaVersion = 1
 
 type RunPlan struct {
 	Model  string
@@ -24,38 +21,7 @@ type RunPlan struct {
 	Config generation.Config
 }
 
-type DatasetIdentity struct {
-	SchemaVersion int              `json:"schema_version"`
-	Algorithm     string           `json:"algorithm"`
-	Model         string           `json:"model"`
-	Seed          uint64           `json:"seed"`
-	AsOf          string           `json:"as_of"`
-	RowsPerFile   int              `json:"rows_per_file"`
-	Counts        map[string]int64 `json:"counts"`
-}
-
-type OutputFile struct {
-	Name     string `json:"name"`
-	Table    string `json:"table"`
-	Rows     int64  `json:"rows"`
-	Bytes    int64  `json:"bytes"`
-	FirstKey int64  `json:"first_key"`
-	LastKey  int64  `json:"last_key"`
-}
-
-type Manifest struct {
-	Version          int             `json:"manifest_version"`
-	DatasetID        string          `json:"dataset_id"`
-	Identity         DatasetIdentity `json:"identity"`
-	Format           string          `json:"format"`
-	Complete         bool            `json:"complete"`
-	Files            []OutputFile    `json:"files"`
-	Workers          int             `json:"workers"`
-	GenerationMillis int64           `json:"generation_ms"`
-	ValidationMillis int64           `json:"validation_ms"`
-}
-
-func (p RunPlan) identity() DatasetIdentity {
+func (p RunPlan) identity() dataset.Identity {
 	counts := map[string]int64{}
 	rows := reflect.ValueOf(p.Rows)
 	for i := 0; i < rows.NumField(); i++ {
@@ -77,7 +43,7 @@ func (p RunPlan) identity() DatasetIdentity {
 		counts["dim_date"] = int64(last.Sub(first).Hours() / 24)
 		counts["dim_time"] = 86400
 	}
-	return DatasetIdentity{SchemaVersion: SchemaVersion, Algorithm: generation.AlgorithmVersion, Model: p.Model, Seed: p.Config.Seed, AsOf: p.Config.AsOf.Format(time.DateOnly), RowsPerFile: p.Config.RowsPerFile, Counts: counts}
+	return dataset.Identity{SchemaVersion: dataset.SchemaVersion, Algorithm: generation.AlgorithmVersion, Model: p.Model, Seed: p.Config.Seed, AsOf: p.Config.AsOf.Format(time.DateOnly), RowsPerFile: p.Config.RowsPerFile, Counts: counts}
 }
 
 func rowFieldName(field string) string {
@@ -94,12 +60,11 @@ func rowFieldName(field string) string {
 func writeManifest(p RunPlan, dir string, generationElapsed time.Duration) error {
 	start := time.Now()
 	identity := p.identity()
-	encoded, err := json.Marshal(identity)
+	id, err := identity.ID()
 	if err != nil {
 		return err
 	}
-	hash := sha256.Sum256(encoded)
-	m := Manifest{Version: 1, DatasetID: hex.EncodeToString(hash[:]), Identity: identity, Format: p.Format, Complete: true, Workers: p.Config.Workers, GenerationMillis: generationElapsed.Milliseconds(), Files: []OutputFile{}}
+	m := dataset.Manifest{Version: dataset.ManifestVersion, DatasetID: id, Identity: identity, Format: p.Format, Complete: true, Workers: p.Config.Workers, GenerationMillis: generationElapsed.Milliseconds(), Files: []dataset.OutputFile{}}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return err
@@ -133,7 +98,7 @@ func writeManifest(p RunPlan, dir string, generationElapsed time.Duration) error
 		}
 		rows, first, last := recorded.Rows, recorded.FirstKey, recorded.LastKey
 		actual[table] += rows
-		m.Files = append(m.Files, OutputFile{Name: entry.Name(), Table: table, Rows: rows, Bytes: info.Size(), FirstKey: first, LastKey: last})
+		m.Files = append(m.Files, dataset.OutputFile{Name: entry.Name(), Table: table, Rows: rows, Bytes: info.Size(), FirstKey: first, LastKey: last})
 	}
 	for table, want := range identity.Counts {
 		if actual[table] != want {
@@ -141,7 +106,7 @@ func writeManifest(p RunPlan, dir string, generationElapsed time.Duration) error
 		}
 	}
 	m.ValidationMillis = time.Since(start).Milliseconds()
-	encoded, err = json.MarshalIndent(m, "", "  ")
+	encoded, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
 		return err
 	}

@@ -2,8 +2,6 @@ package benchmark
 
 import (
 	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -123,12 +121,11 @@ func TestCompareRejectsIncompatibleExperiments(t *testing.T) {
 	}{
 		{"dataset", func(result *Result) {
 			result.DatasetIdentity.Seed++
-			identity, err := json.Marshal(result.DatasetIdentity)
+			id, err := result.DatasetIdentity.ID()
 			if err != nil {
 				t.Fatal(err)
 			}
-			hash := sha256.Sum256(identity)
-			result.DatasetID = hex.EncodeToString(hash[:])
+			result.DatasetID = id
 		}},
 		{"seed", func(result *Result) { seed := uint64(1); result.Scenario.Seed = &seed }},
 		{"schema", func(result *Result) { result.Scenario.Schema = "other_schema" }},

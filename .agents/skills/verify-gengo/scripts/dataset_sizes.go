@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/peekknuf/Gengo/internal/benchmark"
-	"github.com/peekknuf/Gengo/internal/core"
+	"github.com/peekknuf/Gengo/internal/dataset"
 	"github.com/peekknuf/Gengo/internal/postgres"
 )
 
@@ -86,7 +86,7 @@ func (v *verification) datasetSize(client *postgres.Client, customers int) (resu
 		return result, err
 	}
 	result.GenerationSeconds = time.Since(started).Seconds()
-	var manifest core.Manifest
+	var manifest dataset.Manifest
 	if err = readJSON(filepath.Join(directory, "dataset", "manifest.json"), &manifest); err != nil {
 		return result, err
 	}

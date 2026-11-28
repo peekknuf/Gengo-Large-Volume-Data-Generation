@@ -1,0 +1,100 @@
+{
+  "manifest_version": 1,
+  "dataset_id": "685a0131e33f6dd0190996ed7f6db0877056addd3d87a301e15c4c280ce84af6",
+  "identity": {
+    "schema_version": 1,
+    "algorithm": "gengo-v1",
+    "model": "ecommerce",
+    "seed": 0,
+    "as_of": "2026-11-21",
+    "rows_per_file": 4,
+    "counts": {
+      "dim_customer_addresses": 5,
+      "dim_customers": 3,
+      "dim_product_categories": 10,
+      "dim_products": 4,
+      "dim_suppliers": 2,
+      "fact_order_items": 39,
+      "fact_orders_header": 7
+    }
+  },
+  "format": "csv",
+  "complete": true,
+  "files": [
+    {
+      "name": "dim_customer_addresses.csv",
+      "table": "dim_customer_addresses",
+      "rows": 5,
+      "bytes": 575,
+      "first_key": 1,
+      "last_key": 5
+    },
+    {
+      "name": "dim_customers.csv",
+      "table": "dim_customers",
+      "rows": 3,
+      "bytes": 170,
+      "first_key": 1,
+      "last_key": 3
+    },
+    {
+      "name": "dim_product_categories.csv",
+      "table": "dim_product_categories",
+      "rows": 10,
+      "bytes": 130,
+      "first_key": 1,
+      "last_key": 10
+    },
+    {
+      "name": "dim_products.csv",
+      "table": "dim_products",
+      "rows": 4,
+      "bytes": 197,
+      "first_key": 1,
+      "last_key": 4
+    },
+    {
+      "name": "dim_suppliers.csv",
+      "table": "dim_suppliers",
+      "rows": 2,
+      "bytes": 78,
+      "first_key": 1,
+      "last_key": 2
+    },
+    {
+      "name": "fact_order_items_0.csv",
+      "table": "fact_order_items",
+      "rows": 24,
+      "bytes": 531,
+      "first_key": 1,
+      "last_key": 24
+    },
+    {
+      "name": "fact_order_items_1.csv",
+      "table": "fact_order_items",
+      "rows": 15,
+      "bytes": 356,
+      "first_key": 25,
+      "last_key": 39
+    },
+    {
+      "name": "fact_orders_header_0.csv",
+      "table": "fact_orders_header",
+      "rows": 4,
+      "bytes": 207,
+      "first_key": 1,
+      "last_key": 4
+    },
+    {
+      "name": "fact_orders_header_1.csv",
+      "table": "fact_orders_header",
+      "rows": 3,
+      "bytes": 180,
+      "first_key": 5,
+      "last_key": 7
+    }
+  ],
+  "workers": 2,
+  "generation_ms": 3,
+  "validation_ms": 0
+}

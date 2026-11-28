@@ -21,6 +21,7 @@ import (
 	"github.com/apache/arrow-go/v18/arrow/memory"
 	"github.com/apache/arrow-go/v18/parquet/file"
 	"github.com/apache/arrow-go/v18/parquet/pqarrow"
+	"github.com/peekknuf/Gengo/internal/dataset"
 	"github.com/peekknuf/Gengo/internal/generation"
 	financial "github.com/peekknuf/Gengo/internal/simulation/financial"
 	medical "github.com/peekknuf/Gengo/internal/simulation/medical"
@@ -35,13 +36,13 @@ func fixedConfig(t *testing.T, seed uint64, workers, rowsPerFile int) generation
 	return cfg
 }
 
-func readManifest(t *testing.T, dir string) Manifest {
+func readManifest(t *testing.T, dir string) dataset.Manifest {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var m Manifest
+	var m dataset.Manifest
 	if err = json.Unmarshal(data, &m); err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +87,7 @@ func TestReproducibleRuns(t *testing.T) {
 			var csvDir string
 			for _, format := range []string{"csv", "parquet"} {
 				var baseline string
-				var reference Manifest
+				var reference dataset.Manifest
 				for _, workers := range []int{1, 2, 8, 1} {
 					dir := t.TempDir()
 					if err := GenerateRun(RunPlan{Model: tc.model, Rows: tc.rows, Format: format, Config: fixedConfig(t, 0, workers, 4)}, dir); err != nil {
@@ -138,7 +139,7 @@ func TestReproducibleRuns(t *testing.T) {
 	}
 }
 
-func compareOutput(t *testing.T, a, b string, m Manifest, byteIdentical bool) {
+func compareOutput(t *testing.T, a, b string, m dataset.Manifest, byteIdentical bool) {
 	t.Helper()
 	for _, f := range m.Files {
 		left, right := filepath.Join(a, f.Name), filepath.Join(b, f.Name)
@@ -341,7 +342,7 @@ func inspectOutput(path, format, table string) (rows, first, last int64, err err
 	return rows, first, last, nil
 }
 
-func checkRetailCustomerReferences(t *testing.T, dir string, m Manifest) {
+func checkRetailCustomerReferences(t *testing.T, dir string, m dataset.Manifest) {
 	t.Helper()
 	customers := readLogicalFile(t, filepath.Join(dir, "dim_customers."+m.Format), m.Format)
 	fields := map[string]int{}

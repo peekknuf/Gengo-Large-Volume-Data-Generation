@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/peekknuf/Gengo/internal/dataset"
 )
 
 func loadFixture(t *testing.T) string {
@@ -75,22 +77,22 @@ func TestCSVLoadPlan(t *testing.T) {
 func TestCSVLoadPlanRejectsInvalidSources(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
-		mutate func(*testing.T, string, *Manifest)
+		mutate func(*testing.T, string, *dataset.Manifest)
 	}{
-		{"incomplete", func(_ *testing.T, _ string, m *Manifest) { m.Complete = false }},
-		{"unsupported_format", func(_ *testing.T, _ string, m *Manifest) { m.Format = "parquet" }},
-		{"unsupported_model", func(_ *testing.T, _ string, m *Manifest) { m.Identity.Model = "medical" }},
-		{"unknown_schema", func(_ *testing.T, _ string, m *Manifest) { m.Identity.SchemaVersion = 99 }},
-		{"missing_file", func(t *testing.T, dir string, m *Manifest) {
+		{"incomplete", func(_ *testing.T, _ string, m *dataset.Manifest) { m.Complete = false }},
+		{"unsupported_format", func(_ *testing.T, _ string, m *dataset.Manifest) { m.Format = "parquet" }},
+		{"unsupported_model", func(_ *testing.T, _ string, m *dataset.Manifest) { m.Identity.Model = "medical" }},
+		{"unknown_schema", func(_ *testing.T, _ string, m *dataset.Manifest) { m.Identity.SchemaVersion = 99 }},
+		{"missing_file", func(t *testing.T, dir string, m *dataset.Manifest) {
 			if err := os.Remove(filepath.Join(dir, m.Files[0].Name)); err != nil {
 				t.Fatal(err)
 			}
 		}},
-		{"changed_size", func(_ *testing.T, _ string, m *Manifest) { m.Files[0].Bytes++ }},
-		{"duplicate_file", func(_ *testing.T, _ string, m *Manifest) { m.Files = append(m.Files, m.Files[0]) }},
-		{"traversal", func(_ *testing.T, _ string, m *Manifest) { m.Files[0].Name = "../outside.csv" }},
-		{"wrong_rows", func(_ *testing.T, _ string, m *Manifest) { m.Files[0].Rows++ }},
-		{"wrong_header", func(t *testing.T, dir string, m *Manifest) {
+		{"changed_size", func(_ *testing.T, _ string, m *dataset.Manifest) { m.Files[0].Bytes++ }},
+		{"duplicate_file", func(_ *testing.T, _ string, m *dataset.Manifest) { m.Files = append(m.Files, m.Files[0]) }},
+		{"traversal", func(_ *testing.T, _ string, m *dataset.Manifest) { m.Files[0].Name = "../outside.csv" }},
+		{"wrong_rows", func(_ *testing.T, _ string, m *dataset.Manifest) { m.Files[0].Rows++ }},
+		{"wrong_header", func(t *testing.T, dir string, m *dataset.Manifest) {
 			path := filepath.Join(dir, m.Files[0].Name)
 			contents, err := os.ReadFile(path)
 			if err != nil {
@@ -108,7 +110,7 @@ func TestCSVLoadPlanRejectsInvalidSources(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			var manifest Manifest
+			var manifest dataset.Manifest
 			if err = json.Unmarshal(contents, &manifest); err != nil {
 				t.Fatal(err)
 			}

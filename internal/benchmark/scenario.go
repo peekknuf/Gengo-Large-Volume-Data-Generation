@@ -2,8 +2,6 @@ package benchmark
 
 import (
 	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -14,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/peekknuf/Gengo/internal/core"
+	"github.com/peekknuf/Gengo/internal/dataset"
 	"gopkg.in/yaml.v3"
 )
 
@@ -59,7 +57,7 @@ type Scenario struct {
 
 type Plan struct {
 	Scenario Scenario
-	Dataset  core.Manifest
+	Dataset  dataset.Manifest
 	Warmup   time.Duration
 	Duration time.Duration
 	SQL      string
@@ -204,7 +202,7 @@ func LoadScenario(path string) (Plan, error) {
 	if err != nil || manifestInfo.Size() > 4<<20 {
 		return Plan{}, fmt.Errorf("manifest must be at most 4 MiB")
 	}
-	var manifest core.Manifest
+	var manifest dataset.Manifest
 	manifestDecoder := json.NewDecoder(io.LimitReader(manifestFile, 4<<20))
 	if err := manifestDecoder.Decode(&manifest); err != nil {
 		return Plan{}, fmt.Errorf("invalid dataset manifest")
@@ -212,12 +210,11 @@ func LoadScenario(path string) (Plan, error) {
 	if err := manifestDecoder.Decode(&extra); err != io.EOF {
 		return Plan{}, fmt.Errorf("manifest must contain one JSON object")
 	}
-	identity, err := json.Marshal(manifest.Identity)
+	id, err := manifest.Identity.ID()
 	if err != nil {
 		return Plan{}, err
 	}
-	hash := sha256.Sum256(identity)
-	if manifest.Version != 1 || !manifest.Complete || manifest.Identity.SchemaVersion != core.SchemaVersion || manifest.Identity.Model != "ecommerce" || manifest.Identity.Counts["dim_customers"] < 1 || manifest.DatasetID != hex.EncodeToString(hash[:]) {
+	if manifest.Version != dataset.ManifestVersion || !manifest.Complete || manifest.Identity.SchemaVersion != dataset.SchemaVersion || manifest.Identity.Model != "ecommerce" || manifest.Identity.Counts["dim_customers"] < 1 || manifest.DatasetID != id {
 		return Plan{}, fmt.Errorf("expected a completed ecommerce manifest with valid identity and positive customer count")
 	}
 	plan := Plan{Scenario: scenario, Dataset: manifest, Warmup: warmup, Duration: duration, SQL: sql, SetupSQL: setupSQL, ResetSQL: resetSQL}

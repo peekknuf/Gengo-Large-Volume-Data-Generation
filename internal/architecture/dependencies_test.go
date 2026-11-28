@@ -1,0 +1,118 @@
+package architecture
+
+import (
+	"context"
+	"go/parser"
+	"go/token"
+	"io/fs"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+)
+
+const module = "github.com/peekknuf/Gengo/internal/"
+
+func TestPackageBoundaries(t *testing.T) {
+	allowed := map[string][]string{
+		"benchmark":               {"dataset", "postgres"},
+		"core":                    {"dataset", "formats", "generation", "models/ecommerce", "models/ecommerce-ds", "models/financial", "models/medical", "schema", "simulation/ecommerce", "simulation/ecommerce-ds", "simulation/financial", "simulation/medical", "utils"},
+		"dataset":                 {},
+		"formats":                 {"models/ecommerce"},
+		"generation":              {},
+		"models/ecommerce":        {},
+		"models/ecommerce-ds":     {},
+		"models/financial":        {},
+		"models/medical":          {},
+		"postgres":                {},
+		"schema":                  {"models/ecommerce"},
+		"simulation/ecommerce":    {"formats", "generation", "models/ecommerce"},
+		"simulation/ecommerce-ds": {"formats", "generation", "models/ecommerce-ds"},
+		"simulation/financial":    {"formats", "generation", "models/financial"},
+		"simulation/medical":      {"formats", "generation", "models/medical"},
+		"utils":                   {},
+	}
+	edges := map[string][]string{}
+	err := filepath.WalkDir("..", func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		relative, err := filepath.Rel("..", filepath.Dir(path))
+		if err != nil {
+			return err
+		}
+		owner := filepath.ToSlash(relative)
+		imports, known := allowed[owner]
+		if !known {
+			t.Errorf("%s needs an explicit package ownership and dependency decision", owner)
+		}
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly)
+		if err != nil {
+			return err
+		}
+		if _, ok := edges[owner]; !ok {
+			edges[owner] = nil
+		}
+		for _, spec := range file.Imports {
+			dependency, err := strconv.Unquote(spec.Path.Value)
+			if err != nil {
+				return err
+			}
+			if owner == "dataset" && strings.Contains(strings.Split(dependency, "/")[0], ".") {
+				t.Errorf("dataset must depend only on the standard library: %s", dependency)
+			}
+			if !strings.HasPrefix(dependency, module) {
+				continue
+			}
+			dependency = strings.TrimPrefix(dependency, module)
+			if !slices.Contains(imports, dependency) {
+				t.Errorf("%s must not import %s", owner, dependency)
+			}
+			if !slices.Contains(edges[owner], dependency) {
+				edges[owner] = append(edges[owner], dependency)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	owners := make([]string, 0, len(edges))
+	for owner := range edges {
+		owners = append(owners, owner)
+	}
+	slices.Sort(owners)
+	for _, owner := range owners {
+		slices.Sort(edges[owner])
+		t.Logf("%s -> %v", owner, edges[owner])
+	}
+}
+
+func TestBenchmarkDependencyClosure(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	output, err := exec.CommandContext(ctx, "go", "list", "-deps", "../benchmark").CombinedOutput()
+	if err != nil {
+		t.Fatalf("list compiled benchmark dependencies: %v\n%s", err, output)
+	}
+	dependencies := strings.Fields(string(output))
+	if !slices.Contains(dependencies, module+"benchmark") || !slices.Contains(dependencies, module+"dataset") {
+		t.Fatalf("missing benchmark or dataset from dependency graph: %s", output)
+	}
+	for _, dependency := range dependencies {
+		for _, forbidden := range []string{"core", "generation", "formats", "simulation", "models"} {
+			if dependency == module+forbidden || strings.HasPrefix(dependency, module+forbidden+"/") {
+				t.Errorf("benchmark depends on generation package %s", dependency)
+			}
+		}
+		if strings.HasPrefix(dependency, "github.com/apache/arrow-go/") {
+			t.Errorf("benchmark depends on Arrow: %s", dependency)
+		}
+	}
+}

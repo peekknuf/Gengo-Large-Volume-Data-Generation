@@ -160,6 +160,7 @@ Concrete abstractions are introduced alongside working implementations.
 - [x] Windows build, tests, and vet checks, including eight generation combinations.
 - [x] Project-local verification skill with a proven CLI generation/import/workload/comparison smoke check and isolated-schema cleanup.
 - [x] Inactive generator framework and duplicate writer paths removed, with seeded output compatibility checked.
+- [x] Shared dataset contract separated from generation, with canonical identity hashing, dependency checks, and historical CLI output compatibility checks.
 - [ ] Linux and race-check results verified.
 - [ ] Shared worker and memory budgets for larger dataset generation.
 

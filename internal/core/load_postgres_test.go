@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	datasetmeta "github.com/peekknuf/Gengo/internal/dataset"
 	"github.com/peekknuf/Gengo/internal/postgres"
 )
 
@@ -81,7 +82,7 @@ func TestLivePostgresCSVLoad(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		var manifest Manifest
+		var manifest datasetmeta.Manifest
 		if err := json.Unmarshal(contents, &manifest); err != nil {
 			t.Fatal(err)
 		}

@@ -1,8 +1,6 @@
 package benchmark
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -10,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/peekknuf/Gengo/internal/core"
+	datasetmeta "github.com/peekknuf/Gengo/internal/dataset"
 )
 
 const validScenario = `version: 1
@@ -37,13 +35,12 @@ func scenarioFixture(t *testing.T, contents string) string {
 	if err := os.Mkdir(dataset, 0755); err != nil {
 		t.Fatal(err)
 	}
-	manifest := core.Manifest{Version: 1, Complete: true, Identity: core.DatasetIdentity{SchemaVersion: core.SchemaVersion, Model: "ecommerce", Counts: map[string]int64{"dim_customers": 3}}}
-	identity, err := json.Marshal(manifest.Identity)
+	manifest := datasetmeta.Manifest{Version: 1, Complete: true, Identity: datasetmeta.Identity{SchemaVersion: datasetmeta.SchemaVersion, Model: "ecommerce", Counts: map[string]int64{"dim_customers": 3}}}
+	id, err := manifest.Identity.ID()
 	if err != nil {
 		t.Fatal(err)
 	}
-	hash := sha256.Sum256(identity)
-	manifest.DatasetID = hex.EncodeToString(hash[:])
+	manifest.DatasetID = id
 	encoded, err := json.Marshal(manifest)
 	if err != nil {
 		t.Fatal(err)

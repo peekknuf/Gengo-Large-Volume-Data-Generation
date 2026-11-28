@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/peekknuf/Gengo/internal/benchmark"
-	"github.com/peekknuf/Gengo/internal/core"
+	datasetmeta "github.com/peekknuf/Gengo/internal/dataset"
 	"github.com/peekknuf/Gengo/internal/postgres"
 )
 
@@ -73,7 +73,7 @@ func TestGenerationControls(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			var manifest core.Manifest
+			var manifest datasetmeta.Manifest
 			if err := json.Unmarshal(manifestBytes, &manifest); err != nil {
 				t.Fatal(err)
 			}

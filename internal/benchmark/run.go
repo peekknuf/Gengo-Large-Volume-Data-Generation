@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/peekknuf/Gengo/internal/core"
+	"github.com/peekknuf/Gengo/internal/dataset"
 	"github.com/peekknuf/Gengo/internal/postgres"
 )
 
@@ -59,7 +59,7 @@ type Result struct {
 	FinishedAt      *time.Time            `json:"finished_at,omitempty"`
 	Scenario        Scenario              `json:"scenario"`
 	DatasetID       string                `json:"dataset_id"`
-	DatasetIdentity core.DatasetIdentity  `json:"dataset_identity"`
+	DatasetIdentity dataset.Identity      `json:"dataset_identity"`
 	WorkloadVersion int                   `json:"workload_version"`
 	WorkloadSHA256  string                `json:"workload_sha256,omitempty"`
 	SetupSHA256     string                `json:"setup_sha256,omitempty"`

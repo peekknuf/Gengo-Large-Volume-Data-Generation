@@ -24,7 +24,7 @@ import (
 
 	"github.com/joho/godotenv"
 	"github.com/peekknuf/Gengo/internal/benchmark"
-	"github.com/peekknuf/Gengo/internal/core"
+	datasetmeta "github.com/peekknuf/Gengo/internal/dataset"
 	"github.com/peekknuf/Gengo/internal/postgres"
 )
 
@@ -203,7 +203,7 @@ func verify(envFile, targets, evidence string, offline, doctor, requireMetrics, 
 	if _, err = v.cli("generate", args...); err != nil {
 		return err
 	}
-	var manifest core.Manifest
+	var manifest datasetmeta.Manifest
 	if err = readJSON(filepath.Join(dataset, "manifest.json"), &manifest); err != nil {
 		return err
 	}
@@ -548,7 +548,7 @@ func (v *verification) checkMetrics(name string, result *benchmark.Result) error
 	return nil
 }
 
-func verifyCSV(dir string, manifest core.Manifest) error {
+func verifyCSV(dir string, manifest datasetmeta.Manifest) error {
 	counts := map[string]int64{}
 	for _, entry := range manifest.Files {
 		file, err := os.Open(filepath.Join(dir, entry.Name))

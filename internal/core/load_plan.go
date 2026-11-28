@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/peekknuf/Gengo/internal/dataset"
 	"github.com/peekknuf/Gengo/internal/schema"
 )
 
@@ -72,13 +73,13 @@ func WriteCSVLoadPlan(datasetDir, schemaName, outputDir string) error {
 	return nil
 }
 
-func readLoadManifest(dir string, tables []schema.Table) (Manifest, map[string][]OutputFile, error) {
+func readLoadManifest(dir string, tables []schema.Table) (dataset.Manifest, map[string][]dataset.OutputFile, error) {
 	file, err := os.Open(filepath.Join(dir, "manifest.json"))
 	if err != nil {
-		return Manifest{}, nil, fmt.Errorf("read dataset manifest: %w", err)
+		return dataset.Manifest{}, nil, fmt.Errorf("read dataset manifest: %w", err)
 	}
 	defer file.Close()
-	var manifest Manifest
+	var manifest dataset.Manifest
 	decoder := json.NewDecoder(file)
 	if err = decoder.Decode(&manifest); err != nil {
 		return manifest, nil, fmt.Errorf("decode dataset manifest: %w", err)
@@ -87,7 +88,7 @@ func readLoadManifest(dir string, tables []schema.Table) (Manifest, map[string][
 	if err = decoder.Decode(&extra); err != io.EOF {
 		return manifest, nil, fmt.Errorf("manifest must contain one JSON object")
 	}
-	if manifest.Version != 1 || manifest.Identity.SchemaVersion != SchemaVersion || !manifest.Complete || manifest.DatasetID == "" {
+	if manifest.Version != dataset.ManifestVersion || manifest.Identity.SchemaVersion != dataset.SchemaVersion || !manifest.Complete || manifest.DatasetID == "" {
 		return manifest, nil, fmt.Errorf("expected a completed version-1 dataset manifest")
 	}
 	if manifest.Identity.Model != "ecommerce" || manifest.Format != "csv" {
@@ -104,7 +105,7 @@ func readLoadManifest(dir string, tables []schema.Table) (Manifest, map[string][
 	if len(manifest.Identity.Counts) != len(tables) {
 		return manifest, nil, fmt.Errorf("manifest table counts differ from the ecommerce schema")
 	}
-	files := make(map[string][]OutputFile, len(tables))
+	files := make(map[string][]dataset.OutputFile, len(tables))
 	counts := make(map[string]int64, len(tables))
 	seen := make(map[string]bool, len(manifest.Files))
 	for _, entry := range manifest.Files {
@@ -141,7 +142,7 @@ func readLoadManifest(dir string, tables []schema.Table) (Manifest, map[string][
 	return manifest, files, nil
 }
 
-func checkLoadFile(path string, entry OutputFile, table schema.Table) error {
+func checkLoadFile(path string, entry dataset.OutputFile, table schema.Table) error {
 	info, err := os.Lstat(path)
 	if err != nil {
 		return fmt.Errorf("inspect %s: %w", entry.Name, err)
@@ -172,7 +173,7 @@ func quotePostgresIdentifier(name string) string {
 	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
 }
 
-func renderLoadScripts(dir, namespace string, tables []schema.Table, manifest Manifest, files map[string][]OutputFile) map[string]string {
+func renderLoadScripts(dir, namespace string, tables []schema.Table, manifest dataset.Manifest, files map[string][]dataset.OutputFile) map[string]string {
 	qualified := func(table string) string {
 		return quotePostgresIdentifier(namespace) + "." + quotePostgresIdentifier(table)
 	}

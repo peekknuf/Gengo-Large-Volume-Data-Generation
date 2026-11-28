@@ -1,5 +1,11 @@
 # Codebase map for agent-assisted development
 
+The [architecture ownership map](architecture/ownership.md) records package
+dependencies, state lifetimes, and intentional parallel implementations.
+The [governance progress file](architecture/progress.md) tracks reviewed batches
+and remaining work. Dataset manifests and identity hashing now belong to
+`internal/dataset`; generation-specific identity construction remains in core.
+
 Updated 22 November 2026 for live PostgreSQL imports and endpoint checks, following
 the e-commerce import planner and cleanup of inactive generation paths.
 
