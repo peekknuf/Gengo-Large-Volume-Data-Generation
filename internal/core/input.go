@@ -7,8 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	financialsimulation "github.com/peekknuf/Gengo/internal/simulation/financial"
-	medicalsimulation "github.com/peekknuf/Gengo/internal/simulation/medical"
 	"github.com/peekknuf/Gengo/internal/utils"
 )
 
@@ -138,7 +136,7 @@ func GetUserInput(modelTypeFlag string, targetGBFlag float64, formatFlag, output
 			float64(ecommerceDSCounts.WebSales)/float64(max(1, totalSales))*100,
 			float64(ecommerceDSCounts.CatalogSales)/float64(max(1, totalSales))*100)
 	case "financial":
-		var financialCounts financialsimulation.FinancialRowCounts
+		var financialCounts FinancialRowCounts
 		financialCounts, err = CalculateFinancialRowCounts(targetGB)
 		if err != nil {
 			err = fmt.Errorf("error calculating financial row counts: %w", err)
@@ -156,7 +154,7 @@ func GetUserInput(modelTypeFlag string, targetGBFlag float64, formatFlag, output
 		fmt.Printf("Exchanges:             %s\n", utils.AddUnderscores(financialCounts.Exchanges))
 		fmt.Printf("Daily Stock Prices:    %s\n", utils.AddUnderscores(financialCounts.DailyStockPrices))
 	case "medical":
-		var medicalCounts medicalsimulation.MedicalRowCounts
+		var medicalCounts MedicalRowCounts
 		medicalCounts, err = CalculateMedicalRowCounts(targetGB)
 		if err != nil {
 			err = fmt.Errorf("error calculating medical row counts: %w", err)

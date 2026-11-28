@@ -38,14 +38,15 @@ not requested for this refactoring baseline.
 
 | Batch | Scope | Status |
 | --- | --- | --- |
-| 1 | Dataset contract ownership and canonical identity hashing, with dependency and historical compatibility checks | Contract/output checks passed; independently reviewed; live commit gate pending |
+| 1 | Dataset contract ownership and canonical identity hashing, with dependency and historical compatibility checks | Committed as `cff7b66`; live hook passed |
+| 2 | Core-owned row plans and direct scalar fact APIs | Independently reviewed; output and dependency-probe checks passed; live commit gate pending |
 
 ## Prioritized task pool
 
 | Priority | Task | Evidence and next gate | Status |
 | --- | --- | --- | --- |
-| 1 | Separate dataset contracts from generation orchestration | Benchmark imports core only for manifest types; three production hash implementations | Batch 1 |
-| 2 | Give resolved row plans consistent ownership | Financial and medical row-plan structs live in simulation; core owns the other two. Trace fact callers before choosing a package | Investigate |
+| 1 | Separate dataset contracts from generation orchestration | Benchmark imports core only for manifest types; three production hash implementations | Completed in `cff7b66` |
+| 2 | Give resolved row plans consistent ownership | All four plans now belong to core; fact generators take only consumed counts | Batch 2 |
 | 3 | Consolidate environment precedence and target metadata | PostgreSQL client and metrics independently load dotenv then process values and map target names | Investigate; preserve redaction and telemetry isolation |
 | 4 | Share scalar scenario rules across input and saved-result boundaries | Durations and thresholds are repeated; keep distinct completeness and compatibility policies | Investigate |
 | 5 | Reduce repeated phase recording | Workload, setup/reset, and balance observations repeat timing and log plumbing; cleanup needs a fresh context | Investigate; require lifecycle audit tests |
@@ -84,6 +85,28 @@ rehashed all retained data files. The comment review retained the ID contract
 comment. Its proposed module-docstring deletion was rejected because argparse
 uses that text as the compatibility tool's help description.
 
-The tracked hook must pass full tests, vet, build, and direct-endpoint CLI
-verification before this batch can be committed. Linux and race execution remain
-unverified.
+The tracked hook passed full tests, vet, build, and direct-endpoint CLI
+verification for commit `cff7b66`. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-verify-199415184/summary.json`.
+Cleanup returned zero schemas and the private binary is absent. Linux and race
+execution remain unverified.
+
+## Batch 2 evidence
+
+All four row-plan structs now live in core. Financial and medical fact APIs
+consume scalar counts, matching existing ecommerce and retail calls. Input, sizing,
+and validation no longer import simulation. The old types and financial wrapper
+are removed. See [row-plan decision](adr-002-row-plan-ownership.md).
+
+Core and financial tests, architecture checks, and before/after CLI comparison
+passed. All 90 data files and all eight identities match. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-compatibility-pmxk2he_/summary.json`.
+
+Preflight review found an existing direct-call validation gap in medical facts.
+Negative appointment counts can return success, and positive counts with empty
+dimensions can panic. Normal core/CLI validation prevents these inputs. This is
+a tracked follow-up for the internal API, not a behavior change in batch 2.
+
+Independent gpt-6-astra review found no actionable batch-2 findings and rehashed
+all 90 file pairs. A deliberately injected simulation import in core sizing was
+rejected by the new source rule. Evidence is `C:/Users/peekk/AppData/Local/Temp/gengo-row-plan-probe-3kklvv46/rejection.log`.

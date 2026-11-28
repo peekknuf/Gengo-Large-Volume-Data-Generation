@@ -23,8 +23,6 @@ import (
 	"github.com/apache/arrow-go/v18/parquet/pqarrow"
 	"github.com/peekknuf/Gengo/internal/dataset"
 	"github.com/peekknuf/Gengo/internal/generation"
-	financial "github.com/peekknuf/Gengo/internal/simulation/financial"
-	medical "github.com/peekknuf/Gengo/internal/simulation/medical"
 )
 
 func fixedConfig(t *testing.T, seed uint64, workers, rowsPerFile int) generation.Config {
@@ -78,8 +76,8 @@ func TestReproducibleRuns(t *testing.T) {
 		model string
 		rows  any
 	}{
-		{"medical", medical.MedicalRowCounts{Patients: 3, Doctors: 2, Clinics: 2, Appointments: 19}},
-		{"financial", financial.FinancialRowCounts{Companies: 3, Exchanges: 2, DailyStockPrices: 19}},
+		{"medical", MedicalRowCounts{Patients: 3, Doctors: 2, Clinics: 2, Appointments: 19}},
+		{"financial", FinancialRowCounts{Companies: 3, Exchanges: 2, DailyStockPrices: 19}},
 		{"ecommerce", ECommerceRowCounts{Customers: 3, CustomerAddresses: 5, Suppliers: 2, Products: 4, ProductCategories: 10, OrderHeaders: 19, OrderItems: 103}},
 		{"ecommerce-ds", retail},
 	} {
@@ -389,7 +387,7 @@ func TestFinancialFileBoundariesPreserveSeries(t *testing.T) {
 		var reference [][]string
 		for _, rowsPerFile := range []int{4, 100} {
 			dir := t.TempDir()
-			plan := RunPlan{Model: "financial", Rows: financial.FinancialRowCounts{Companies: 2, Exchanges: 2, DailyStockPrices: 31}, Format: format, Config: fixedConfig(t, 0, 2, rowsPerFile)}
+			plan := RunPlan{Model: "financial", Rows: FinancialRowCounts{Companies: 2, Exchanges: 2, DailyStockPrices: 31}, Format: format, Config: fixedConfig(t, 0, 2, rowsPerFile)}
 			if err := GenerateRun(plan, dir); err != nil {
 				t.Fatal(err)
 			}
@@ -414,7 +412,7 @@ func TestZeroCountRuns(t *testing.T) {
 	for _, tc := range []struct {
 		model string
 		rows  any
-	}{{"ecommerce", ECommerceRowCounts{}}, {"ecommerce-ds", ECommerceDSRowCounts{}}, {"financial", financial.FinancialRowCounts{}}, {"medical", medical.MedicalRowCounts{}}} {
+	}{{"ecommerce", ECommerceRowCounts{}}, {"ecommerce-ds", ECommerceDSRowCounts{}}, {"financial", FinancialRowCounts{}}, {"medical", MedicalRowCounts{}}} {
 		for _, format := range []string{"csv", "parquet"} {
 			dir := t.TempDir()
 			if err := GenerateRun(RunPlan{Model: tc.model, Rows: tc.rows, Format: format, Config: fixedConfig(t, 0, 2, 4)}, dir); err != nil {

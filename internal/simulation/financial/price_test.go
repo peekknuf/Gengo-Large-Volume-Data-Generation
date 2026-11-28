@@ -22,7 +22,7 @@ func TestPriceDistribution(t *testing.T) {
 	exchanges := []financial.Exchange{{ExchangeID: 1}}
 	for _, count := range []int{0, 2, 3, 17} {
 		dir := t.TempDir()
-		err := generateAndWriteDailyStockPricesConcurrently(count, companies, exchanges, "csv", dir, cfg)
+		err := GenerateDailyStockPrices(count, companies, exchanges, "csv", dir, cfg)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -60,7 +60,7 @@ func TestPriceDistribution(t *testing.T) {
 			seen[id] = true
 		}
 	}
-	if err := generateAndWriteDailyStockPricesConcurrently(1, nil, exchanges, "csv", t.TempDir(), cfg); err == nil {
+	if err := GenerateDailyStockPrices(1, nil, exchanges, "csv", t.TempDir(), cfg); err == nil {
 		t.Fatal("accepted prices without companies")
 	}
 	for _, p := range generateStockPricesForCompanies(companies, exchanges, 10000, 1, 1, cfg) {

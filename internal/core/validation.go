@@ -2,8 +2,6 @@ package core
 
 import (
 	"fmt"
-	financial "github.com/peekknuf/Gengo/internal/simulation/financial"
-	medical "github.com/peekknuf/Gengo/internal/simulation/medical"
 	"math"
 	"reflect"
 )
@@ -15,9 +13,9 @@ func validateRowPlan(model string, counts any) error {
 		name = "ecommerce"
 	case ECommerceDSRowCounts:
 		name = "ecommerce-ds"
-	case financial.FinancialRowCounts:
+	case FinancialRowCounts:
 		name = "financial"
-	case medical.MedicalRowCounts:
+	case MedicalRowCounts:
 		name = "medical"
 	default:
 		return fmt.Errorf("unsupported row plan %T", counts)
@@ -53,11 +51,11 @@ func validateRowPlan(model string, counts any) error {
 		if c.OrderItems < c.OrderHeaders || int64(c.OrderItems) > 10*int64(c.OrderHeaders) {
 			return fmt.Errorf("orders require 1 to 10 items each")
 		}
-	case medical.MedicalRowCounts:
+	case MedicalRowCounts:
 		if c.Appointments > 0 && (c.Patients == 0 || c.Doctors == 0 || c.Clinics == 0) {
 			return fmt.Errorf("appointments require patients, doctors and clinics")
 		}
-	case financial.FinancialRowCounts:
+	case FinancialRowCounts:
 		if c.DailyStockPrices > 0 && (c.Companies == 0 || c.Exchanges == 0) {
 			return fmt.Errorf("stock prices require companies and exchanges")
 		}

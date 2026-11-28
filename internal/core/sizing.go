@@ -3,9 +3,6 @@ package core
 import (
 	"fmt"
 	"math"
-
-	financialsimulation "github.com/peekknuf/Gengo/internal/simulation/financial"
-	medicalsimulation "github.com/peekknuf/Gengo/internal/simulation/medical"
 )
 
 const (
@@ -19,16 +16,6 @@ const (
 	AvgTradingDaysPerYear = 252
 	NumYearsOfData        = 5
 )
-
-type ECommerceRowCounts struct {
-	Customers         int
-	CustomerAddresses int
-	Suppliers         int
-	Products          int
-	OrderHeaders      int
-	OrderItems        int
-	ProductCategories int
-}
 
 // CalculateECommerceDSRowCounts determines the target number of rows for each e-commerce-ds table.
 func CalculateECommerceDSRowCounts(targetGB float64, format string) (ECommerceDSRowCounts, error) {
@@ -162,9 +149,9 @@ func CalculateECommerceRowCounts(targetGB float64) (ECommerceRowCounts, error) {
 }
 
 // CalculateFinancialRowCounts determines the target number of rows for each financial table.
-func CalculateFinancialRowCounts(targetGB float64) (financialsimulation.FinancialRowCounts, error) {
+func CalculateFinancialRowCounts(targetGB float64) (FinancialRowCounts, error) {
 	if targetGB <= 0 {
-		return financialsimulation.FinancialRowCounts{}, fmt.Errorf("target size must be positive")
+		return FinancialRowCounts{}, fmt.Errorf("target size must be positive")
 	}
 
 	targetBytes := targetGB * 1024 * 1024 * 1024
@@ -173,7 +160,7 @@ func CalculateFinancialRowCounts(targetGB float64) (financialsimulation.Financia
 
 	rows := math.Max(1, math.Round(targetBytes/effectiveSizePerDailyStockPrice))
 	if math.IsNaN(rows) || rows >= float64(math.MaxInt) || math.Round(rows/(AvgTradingDaysPerYear*NumYearsOfData)) > math.MaxInt32 {
-		return financialsimulation.FinancialRowCounts{}, fmt.Errorf("target size exceeds supported row count")
+		return FinancialRowCounts{}, fmt.Errorf("target size exceeds supported row count")
 	}
 	numPrices := int(rows)
 
@@ -187,7 +174,7 @@ func CalculateFinancialRowCounts(targetGB float64) (financialsimulation.Financia
 		numPrices = AvgTradingDaysPerYear * NumYearsOfData
 	}
 
-	counts := financialsimulation.FinancialRowCounts{
+	counts := FinancialRowCounts{
 		Companies:        numCompanies,
 		Exchanges:        numExchanges,
 		DailyStockPrices: numPrices,
@@ -197,9 +184,9 @@ func CalculateFinancialRowCounts(targetGB float64) (financialsimulation.Financia
 }
 
 // CalculateMedicalRowCounts determines the target number of rows for each medical table.
-func CalculateMedicalRowCounts(targetGB float64) (medicalsimulation.MedicalRowCounts, error) {
+func CalculateMedicalRowCounts(targetGB float64) (MedicalRowCounts, error) {
 	if targetGB <= 0 {
-		return medicalsimulation.MedicalRowCounts{}, fmt.Errorf("target size must be positive")
+		return MedicalRowCounts{}, fmt.Errorf("target size must be positive")
 	}
 
 	targetBytes := targetGB * 1024 * 1024 * 1024
@@ -208,14 +195,14 @@ func CalculateMedicalRowCounts(targetGB float64) (medicalsimulation.MedicalRowCo
 
 	rows := math.Max(1, math.Round(targetBytes/effectiveSizePerAppointment))
 	if math.IsNaN(rows) || rows >= float64(math.MaxInt) || math.Round(rows/5) > math.MaxInt32 {
-		return medicalsimulation.MedicalRowCounts{}, fmt.Errorf("target size exceeds supported row count")
+		return MedicalRowCounts{}, fmt.Errorf("target size exceeds supported row count")
 	}
 	numAppointments := int(rows)
 	numPatients := int(math.Max(1.0, math.Round(float64(numAppointments)/5.0)))
 	numDoctors := int(math.Max(1.0, math.Round(float64(numPatients)/100.0)))
 	numClinics := int(math.Max(1.0, math.Round(float64(numDoctors)/20.0)))
 
-	counts := medicalsimulation.MedicalRowCounts{
+	counts := MedicalRowCounts{
 		Patients:     numPatients,
 		Doctors:      numDoctors,
 		Clinics:      numClinics,

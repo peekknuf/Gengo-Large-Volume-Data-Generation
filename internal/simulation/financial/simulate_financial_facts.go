@@ -49,7 +49,7 @@ func generateStockPricesForCompanies(companies []financial.Company, exchanges []
 	}
 	return prices
 }
-func generateAndWriteDailyStockPricesConcurrently(numPrices int, companies []financial.Company, exchanges []financial.Exchange, format, outputDir string, cfg generation.Config) error {
+func GenerateDailyStockPrices(numPrices int, companies []financial.Company, exchanges []financial.Exchange, format, outputDir string, cfg generation.Config) error {
 	if numPrices < 0 {
 		return fmt.Errorf("stock price count must be nonnegative")
 	}
@@ -112,10 +112,4 @@ func generateAndWriteDailyStockPricesConcurrently(numPrices int, companies []fin
 		return flush()
 	})
 
-}
-
-type FinancialRowCounts struct{ Companies, Exchanges, DailyStockPrices int }
-
-func GenerateFinancialModelData(counts FinancialRowCounts, companies []financial.Company, exchanges []financial.Exchange, format, outputDir string, cfg generation.Config) error {
-	return generateAndWriteDailyStockPricesConcurrently(counts.DailyStockPrices, companies, exchanges, format, outputDir, cfg)
 }

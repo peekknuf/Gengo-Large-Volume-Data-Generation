@@ -13,8 +13,6 @@ import (
 	"github.com/apache/arrow-go/v18/arrow/array"
 	"github.com/apache/arrow-go/v18/arrow/memory"
 	"github.com/apache/arrow-go/v18/parquet/pqarrow"
-	financial "github.com/peekknuf/Gengo/internal/simulation/financial"
-	medical "github.com/peekknuf/Gengo/internal/simulation/medical"
 )
 
 type tableContract struct {
@@ -187,10 +185,10 @@ func TestSmallDatasetContracts(t *testing.T) {
 				{"fact_catalog_sales", "cs_order_number", 7, map[string]string{"cs_sold_date_sk": "dim_date", "cs_sold_time_sk": "dim_time", "cs_item_sk": "dim_items", "cs_promo_sk": "dim_promotions", "cs_bill_customer_sk": "dim_customers", "cs_bill_cdemo_sk": "dim_customer_demographics", "cs_bill_hdemo_sk": "dim_household_demographics", "cs_bill_addr_sk": "dim_customer_addresses", "cs_ship_customer_sk": "dim_customers", "cs_ship_cdemo_sk": "dim_customer_demographics", "cs_ship_hdemo_sk": "dim_household_demographics", "cs_ship_addr_sk": "dim_customer_addresses", "cs_ship_date_sk": "dim_date", "cs_ship_mode_sk": "dim_ship_modes", "cs_warehouse_sk": "dim_warehouses", "cs_call_center_sk": "dim_call_centers", "cs_catalog_page_sk": "dim_catalog_pages"}},
 				{"fact_web_sales", "ws_order_number", 7, map[string]string{"ws_sold_date_sk": "dim_date", "ws_sold_time_sk": "dim_time", "ws_item_sk": "dim_items", "ws_promo_sk": "dim_promotions", "ws_bill_customer_sk": "dim_customers", "ws_bill_cdemo_sk": "dim_customer_demographics", "ws_bill_hdemo_sk": "dim_household_demographics", "ws_bill_addr_sk": "dim_customer_addresses", "ws_ship_customer_sk": "dim_customers", "ws_ship_cdemo_sk": "dim_customer_demographics", "ws_ship_hdemo_sk": "dim_household_demographics", "ws_ship_addr_sk": "dim_customer_addresses", "ws_ship_date_sk": "dim_date", "ws_ship_mode_sk": "dim_ship_modes", "ws_warehouse_sk": "dim_warehouses", "ws_web_site_sk": "dim_web_sites", "ws_web_page_sk": "dim_web_pages"}},
 			}},
-			{"medical", medical.MedicalRowCounts{Patients: 3, Doctors: 2, Clinics: 1, Appointments: 7}, []tableContract{
+			{"medical", MedicalRowCounts{Patients: 3, Doctors: 2, Clinics: 1, Appointments: 7}, []tableContract{
 				{"dim_patients", "patient_id", 3, nil}, {"dim_doctors", "doctor_id", 2, nil}, {"dim_clinics", "clinic_id", 1, nil},
 				{"fact_appointments", "appointment_id", 7, map[string]string{"patient_id": "dim_patients", "doctor_id": "dim_doctors", "clinic_id": "dim_clinics"}}}},
-			{"financial", financial.FinancialRowCounts{Companies: 3, Exchanges: 2, DailyStockPrices: 7}, []tableContract{
+			{"financial", FinancialRowCounts{Companies: 3, Exchanges: 2, DailyStockPrices: 7}, []tableContract{
 				{"dim_companies", "company_id", 3, nil}, {"dim_exchanges", "exchange_id", 2, nil}, {"fact_daily_stock_prices", "price_id", 7, map[string]string{"company_id": "dim_companies", "exchange_id": "dim_exchanges"}}}},
 			{"ecommerce", ECommerceRowCounts{Customers: 3, CustomerAddresses: 5, Suppliers: 2, ProductCategories: 10, Products: 3, OrderHeaders: 7, OrderItems: 39}, []tableContract{
 				{"dim_customers", "customer_id", 3, nil}, {"dim_customer_addresses", "address_id", 5, map[string]string{"customer_id": "dim_customers"}}, {"dim_suppliers", "supplier_id", 2, nil}, {"dim_product_categories", "category_id", 10, nil},

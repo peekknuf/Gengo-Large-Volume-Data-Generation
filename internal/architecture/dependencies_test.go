@@ -71,6 +71,9 @@ func TestPackageBoundaries(t *testing.T) {
 				continue
 			}
 			dependency = strings.TrimPrefix(dependency, module)
+			if owner == "core" && slices.Contains([]string{"input.go", "sizing.go", "validation.go", "row_counts.go"}, filepath.Base(path)) && strings.HasPrefix(dependency, "simulation/") {
+				t.Errorf("core/%s must not import %s", filepath.Base(path), dependency)
+			}
 			if !slices.Contains(imports, dependency) {
 				t.Errorf("%s must not import %s", owner, dependency)
 			}

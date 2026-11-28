@@ -22,33 +22,6 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-// ECommerceDSRowCounts defines the number of rows for each table in the TPC-DS model.
-
-type ECommerceDSRowCounts struct {
-	Customers             int
-	CustomerAddresses     int
-	CustomerDemographics  int
-	HouseholdDemographics int
-	Items                 int
-	Promotions            int
-	Stores                int
-	CallCenters           int
-	CatalogPages          int
-	WebSites              int
-	WebPages              int
-	Warehouses            int
-	Reasons               int
-	ShipModes             int
-	IncomeBands           int
-	StoreSales            int
-	StoreReturns          int
-	CatalogSales          int
-	CatalogReturns        int
-	WebSales              int
-	WebReturns            int
-	Inventory             int
-}
-
 // GenerateModelData orchestrates the generation and writing of the relational model.
 func GenerateModelData(modelType string, counts interface{}, format string, outputDir string, cfg generation.Config) error {
 	return GenerateRun(RunPlan{Model: modelType, Rows: counts, Format: format, Config: cfg}, outputDir)
@@ -91,9 +64,9 @@ func GenerateRun(plan RunPlan, outputDir string) error {
 	case "ecommerce-ds":
 		err = generateECommerceDSDataConcurrently(counts.(ECommerceDSRowCounts), format, outputDir, cfg)
 	case "financial":
-		err = generateFinancialDataConcurrently(counts.(financialsimulation.FinancialRowCounts), format, outputDir, cfg)
+		err = generateFinancialDataConcurrently(counts.(FinancialRowCounts), format, outputDir, cfg)
 	case "medical":
-		err = generateMedicalDataConcurrently(counts.(medicalsimulation.MedicalRowCounts), format, outputDir, cfg)
+		err = generateMedicalDataConcurrently(counts.(MedicalRowCounts), format, outputDir, cfg)
 	default:
 		err = fmt.Errorf("unsupported model type: %s", modelType)
 	}
@@ -376,7 +349,7 @@ func generateECommerceDataConcurrently(counts ECommerceRowCounts, format string,
 	return ecommerce.GenerateECommerceModelData(counts.OrderHeaders, counts.OrderItems, customerIDs, customerAddresses, productDetails, productIDsForSampling, outputDir, format, cfg)
 }
 
-func generateFinancialDataConcurrently(counts financialsimulation.FinancialRowCounts, format string, outputDir string, cfg generation.Config) error {
+func generateFinancialDataConcurrently(counts FinancialRowCounts, format string, outputDir string, cfg generation.Config) error {
 	var wg sync.WaitGroup
 	errChan := make(chan error, 3)
 
@@ -417,10 +390,10 @@ func generateFinancialDataConcurrently(counts financialsimulation.FinancialRowCo
 		}
 	}
 
-	return financialsimulation.GenerateFinancialModelData(counts, companies, exchanges, format, outputDir, cfg)
+	return financialsimulation.GenerateDailyStockPrices(counts.DailyStockPrices, companies, exchanges, format, outputDir, cfg)
 }
 
-func generateMedicalDataConcurrently(counts medicalsimulation.MedicalRowCounts, format string, outputDir string, cfg generation.Config) error {
+func generateMedicalDataConcurrently(counts MedicalRowCounts, format string, outputDir string, cfg generation.Config) error {
 	var wg sync.WaitGroup
 	errChan := make(chan error, 4)
 
@@ -471,7 +444,7 @@ func generateMedicalDataConcurrently(counts medicalsimulation.MedicalRowCounts, 
 		}
 	}
 
-	return medicalsimulation.GenerateMedicalModelData(counts, patients, doctors, clinics, format, outputDir, cfg)
+	return medicalsimulation.GenerateAppointments(counts.Appointments, patients, doctors, clinics, format, outputDir, cfg)
 }
 
 func writeDimension(rows any, name, format, dir string, cfg generation.Config) error {

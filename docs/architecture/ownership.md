@@ -33,12 +33,15 @@ check covers production files across platform build tags, and the compiled
 benchmark closure check rejects generation and Arrow dependencies. Tests may
 cross boundaries to assert end-to-end contracts.
 
+Core's input, sizing, validation, and row-count files also reject simulation
+imports. Those files own plans; orchestration is the caller of simulation.
+
 ## Modules and state
 
 | Owner | Responsibility and public contract | State and lifetime |
 | --- | --- | --- |
 | Root command files | Cobra flags, interactive generation entry, cancellation for PostgreSQL commands, terminal output | Generation flag variables are command-scoped in practice but package globals; other command factories use local options |
-| core input/sizing/validation | Resolve model, format, counts, overrides, prerequisites | Resolved row plan per run; no database state |
+| core input/sizing/validation/row_counts | Own all four model plans; resolve model, format, counts, overrides, prerequisites | Resolved row plan per run; no database state |
 | core orchestration/run | `GenerateRun`, dependency ordering, staged publication, observed counts, identity construction | Resident dimensions and staging directory per run; fresh inventory replaces any supplied inventory |
 | dataset | `Identity`, `Manifest`, `OutputFile`, version constants, `Identity.ID` | Plain persisted values; no defaults, I/O, generation, or validation policy |
 | generation | `Config`, streams, stable `Partitions`, `Inventory` | Table-owned random streams; bounded fact workers; locked completed-writer records per run |
