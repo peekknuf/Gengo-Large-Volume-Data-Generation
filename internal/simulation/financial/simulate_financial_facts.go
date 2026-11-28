@@ -34,21 +34,6 @@ func (s *priceSeries) next(id int64) financial.DailyStockPrice {
 	return row
 }
 
-func generateStockPricesForCompanies(companies []financial.Company, exchanges []financial.Exchange, numPricesPerCompany, extra int, priceIDStart int64, cfg generation.Config) []financial.DailyStockPrice {
-	prices := make([]financial.DailyStockPrice, 0, len(companies)*numPricesPerCompany+extra)
-	for i, c := range companies {
-		count := numPricesPerCompany
-		if i < extra {
-			count++
-		}
-		series := newPriceSeries(c.CompanyID, count, exchanges, cfg)
-		for range count {
-			prices = append(prices, series.next(priceIDStart))
-			priceIDStart++
-		}
-	}
-	return prices
-}
 func GenerateDailyStockPrices(numPrices int, companies []financial.Company, exchanges []financial.Exchange, format, outputDir string, cfg generation.Config) error {
 	if numPrices < 0 {
 		return fmt.Errorf("stock price count must be nonnegative")

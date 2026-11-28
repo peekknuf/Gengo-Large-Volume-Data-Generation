@@ -48,7 +48,8 @@ not requested for this refactoring baseline.
 | 7 | Command-local generation state and root factories | Committed as `61aaf77`; live hook passed |
 | 8 | One canonical generation entry point | Committed as `5221c35`; live hook passed |
 | 9 | Canonical buffered CSV resource lifetime | Committed as `6e6f9fd`; live hook passed |
-| 10 | Pure row planning with CLI-owned prompt/display | Independently reviewed; direct/transcript/data/boundary checks passed; live hook pending |
+| 10 | Pure row planning with CLI-owned prompt/display | Committed as `05c1b2e`; live hook passed |
+| 11 | Price invariants through the production writer; delete test-only generator | Independently reviewed; targeted tests passed; live hook pending |
 
 ## Prioritized task pool
 
@@ -67,6 +68,9 @@ not requested for this refactoring baseline.
 | 11 | Generation cancellation and process budgets | Existing product backlog; affects execution contracts and allocation policy | Pending product/architecture confirmation |
 | 12 | Resolved scenario state or runner replacement | Changes defaults, checkpoints, continuation, reset placement, and fresh-context cleanup | Pending architecture confirmation |
 | 13 | Standalone simulation input contract | Core guards current callers. Medical direct calls retain existing unchecked negative/empty-dimension behavior | Pending a separate API-contract decision; no new behavior introduced |
+| 14 | Pure generation input boundary | Terminal interaction moved to CLI; shared raw-input rules and pure planning remain in core | Complete, `05c1b2e` |
+| 15 | Test-only financial generation path | One test caller can inspect production CSV rows instead of maintaining an in-memory traversal | Batch 11 in review |
+| 16 | Unreachable sizing fallbacks | Trace minimum-positive-budget behavior and integer bounds before removing legacy branches | Investigating after batch 11 |
 
 No new runner framework, status transition framework, generic validation modes,
 or format unification is approved by this inventory. New abstractions need a
@@ -357,3 +361,26 @@ Independent gpt-6-astra review found no batch-10 findings, reran root/core/
 architecture tests, checked all 20 saved transcript pairs and empty case
 directories, and independently rehashed 90 data-file pairs. No code/comment
 findings remain; the tracked live hook is the commit gate.
+
+Batch 10 committed as `05c1b2e` after the live hook passed. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-verify-2029081803/summary.json`.
+The summary reports passed direct database and managed-write verification,
+cleanup returns zero schemas, and the private binary is absent.
+
+## Batch 11: financial production-output invariants
+
+The in-memory `generateStockPricesForCompanies` helper has exactly one Go caller,
+the price invariant test. That test now inspects actual production CSV rows,
+including a 30,001-row sample matching the removed traversal's sample size.
+It checks finite values and price bounds alongside the existing ID/count checks.
+The shared `priceSeries` and production writer remain unchanged.
+See [financial test decision](adr-011-financial-production-tests.md).
+
+The stronger production-output test passed before deleting the helper. Financial,
+core, and architecture tests pass afterward. Before/after logs and the baseline
+test patch are retained in
+`C:/Users/peekk/AppData/Local/Temp/gengo-financial-path-d9339d899c7948d9b761ff189be53f57`.
+Independent gpt-6-astra review found no findings, confirmed the sole caller and
+unchanged production logic, and reran price, both-format contracts,
+reproducibility, and file-boundary continuity tests. No changed comments or
+comment findings remain. The tracked live hook is the final commit gate.

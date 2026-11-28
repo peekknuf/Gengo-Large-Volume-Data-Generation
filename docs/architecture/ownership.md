@@ -104,6 +104,11 @@ break saved-result compatibility.
 
 ## Cross-cutting inventory
 
+Financial price invariants are checked through `GenerateDailyStockPrices` CSV
+output. The unused in-memory generation traversal has been removed; `priceSeries`
+remains the shared price algorithm used by the production writer. Core tests
+also check continuity across file boundaries in CSV and Parquet.
+
 | Area | Current mechanism and constraint |
 | --- | --- |
 | UI/design system | Terminal CLI only; Cobra, direct formatting, and lipgloss logo. No web UI or component system |

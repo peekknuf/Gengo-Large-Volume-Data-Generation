@@ -20,7 +20,7 @@ func TestPriceDistribution(t *testing.T) {
 	}
 	companies := []financial.Company{{CompanyID: 1}, {CompanyID: 2}, {CompanyID: 3}}
 	exchanges := []financial.Exchange{{ExchangeID: 1}}
-	for _, count := range []int{0, 2, 3, 17} {
+	for _, count := range []int{0, 2, 3, 17, 30001} {
 		dir := t.TempDir()
 		err := GenerateDailyStockPrices(count, companies, exchanges, "csv", dir, cfg)
 		if err != nil {
@@ -34,7 +34,7 @@ func TestPriceDistribution(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		rows := [][]string{{}}
+		var rows [][]string
 		for _, path := range files {
 			f, err := os.Open(path)
 			if err != nil {
@@ -48,24 +48,31 @@ func TestPriceDistribution(t *testing.T) {
 			rows = append(rows, shard[1:]...)
 		}
 
-		if len(rows) != count+1 {
-			t.Fatalf("requested %d prices, got %d", count, len(rows)-1)
+		if len(rows) != count {
+			t.Fatalf("requested %d prices, got %d", count, len(rows))
 		}
 		seen := map[int]bool{}
-		for _, r := range rows[1:] {
+		for _, r := range rows {
 			id, err := strconv.Atoi(r[0])
 			if err != nil || id < 1 || id > count || seen[id] {
 				t.Fatalf("invalid price ID %s", r[0])
 			}
 			seen[id] = true
+			var prices [4]float64
+			for i := range prices {
+				price, err := strconv.ParseFloat(r[4+i], 64)
+				if err != nil || math.IsNaN(price) || math.IsInf(price, 0) {
+					t.Fatalf("invalid price %q in row %v", r[4+i], r)
+				}
+				prices[i] = price
+			}
+			open, high, low, close := prices[0], prices[1], prices[2], prices[3]
+			if !(low > 0 && low <= open && open <= high && low <= close && close <= high) {
+				t.Fatalf("invalid price range in row %v", r)
+			}
 		}
 	}
 	if err := GenerateDailyStockPrices(1, nil, exchanges, "csv", t.TempDir(), cfg); err == nil {
 		t.Fatal("accepted prices without companies")
-	}
-	for _, p := range generateStockPricesForCompanies(companies, exchanges, 10000, 1, 1, cfg) {
-		if !(p.LowPrice > 0 && p.LowPrice <= p.OpenPrice && p.OpenPrice <= p.HighPrice && p.LowPrice <= p.ClosePrice && p.ClosePrice <= p.HighPrice) || math.IsInf(p.HighPrice, 0) {
-			t.Fatalf("invalid price %+v", p)
-		}
 	}
 }
