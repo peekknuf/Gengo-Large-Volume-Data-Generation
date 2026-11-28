@@ -200,13 +200,12 @@ func validateComparableResult(result *Result) error {
 			return fmt.Errorf("saved dataset identity does not match its metadata")
 		}
 	}
-	warmup, warmupErr := time.ParseDuration(result.Scenario.Warmup)
-	duration, durationErr := time.ParseDuration(result.Scenario.Duration)
-	if warmupErr != nil || durationErr != nil || warmup < 0 || warmup > 5*time.Minute || duration < time.Second || duration > 5*time.Minute || warmup%time.Second != 0 || duration%time.Second != 0 {
+	warmup, _, err := parsePhaseDurations(result.Scenario.Warmup, result.Scenario.Duration)
+	if err != nil {
 		return fmt.Errorf("saved result has invalid phase durations")
 	}
 	limits := result.Scenario.Thresholds
-	if !finite(limits.MaxP95MS) || limits.MaxP95MS <= 0 || !finite(limits.MaxErrorRate) || limits.MaxErrorRate < 0 || limits.MaxErrorRate > 1 || !finite(limits.MinTPS) || limits.MinTPS < 0 {
+	if err := validateBaseThresholds(limits); err != nil {
 		return fmt.Errorf("saved result has invalid thresholds")
 	}
 	rateLoad := len(result.Scenario.ArrivalRates) > 0

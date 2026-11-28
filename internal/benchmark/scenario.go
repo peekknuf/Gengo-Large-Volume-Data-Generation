@@ -170,17 +170,12 @@ func LoadScenario(path string) (Plan, error) {
 	if err := validateRepetitions(scenario); err != nil {
 		return Plan{}, err
 	}
-	warmup, err := time.ParseDuration(scenario.Warmup)
-	if err != nil || warmup < 0 || warmup > 5*time.Minute || warmup%time.Second != 0 {
-		return Plan{}, fmt.Errorf("warmup must be explicitly set to whole seconds between 0s and 5m")
+	warmup, duration, err := parsePhaseDurations(scenario.Warmup, scenario.Duration)
+	if err != nil {
+		return Plan{}, err
 	}
-	duration, err := time.ParseDuration(scenario.Duration)
-	if err != nil || duration < time.Second || duration > 5*time.Minute || duration%time.Second != 0 {
-		return Plan{}, fmt.Errorf("duration must be whole seconds between 1s and 5m")
-	}
-	limits := scenario.Thresholds
-	if !finite(limits.MaxP95MS) || limits.MaxP95MS <= 0 || !finite(limits.MaxErrorRate) || limits.MaxErrorRate < 0 || limits.MaxErrorRate > 1 || !finite(limits.MinTPS) || limits.MinTPS < 0 {
-		return Plan{}, fmt.Errorf("thresholds require positive max_p95_ms, max_error_rate between 0 and 1, and nonnegative min_tps")
+	if err := validateBaseThresholds(scenario.Thresholds); err != nil {
+		return Plan{}, err
 	}
 	if scenario.Dataset == "" {
 		if scenario.Workload == "custom-sql" {
@@ -258,4 +253,23 @@ func readSQL(path string) (string, error) {
 
 func finite(value float64) bool {
 	return !math.IsNaN(value) && !math.IsInf(value, 0)
+}
+
+func parsePhaseDurations(warmupText, durationText string) (time.Duration, time.Duration, error) {
+	warmup, err := time.ParseDuration(warmupText)
+	if err != nil || warmup < 0 || warmup > 5*time.Minute || warmup%time.Second != 0 {
+		return 0, 0, fmt.Errorf("warmup must be explicitly set to whole seconds between 0s and 5m")
+	}
+	duration, err := time.ParseDuration(durationText)
+	if err != nil || duration < time.Second || duration > 5*time.Minute || duration%time.Second != 0 {
+		return 0, 0, fmt.Errorf("duration must be whole seconds between 1s and 5m")
+	}
+	return warmup, duration, nil
+}
+
+func validateBaseThresholds(limits Thresholds) error {
+	if !finite(limits.MaxP95MS) || limits.MaxP95MS <= 0 || !finite(limits.MaxErrorRate) || limits.MaxErrorRate < 0 || limits.MaxErrorRate > 1 || !finite(limits.MinTPS) || limits.MinTPS < 0 {
+		return fmt.Errorf("thresholds require positive max_p95_ms, max_error_rate between 0 and 1, and nonnegative min_tps")
+	}
+	return nil
 }

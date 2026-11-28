@@ -165,6 +165,7 @@ Concrete abstractions are introduced alongside working implementations.
 - [x] PostgreSQL and metrics share one credential-safe dotenv/process precedence implementation.
 - [x] PostgreSQL owns supported target names and their URL settings for clients, scenarios, comparisons, and metrics inference.
 - [x] Generic and typed ecommerce Parquet schemas share model-derived field mapping while preserving nullability and encoded bytes.
+- [x] Fresh scenarios and saved results share duration and base-threshold validity rules with preserved diagnostics.
 - [ ] Linux and race-check results verified.
 - [ ] Shared worker and memory budgets for larger dataset generation.
 

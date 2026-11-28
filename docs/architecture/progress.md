@@ -42,7 +42,8 @@ not requested for this refactoring baseline.
 | 2 | Core-owned row plans and direct scalar fact APIs | Committed as `c221158`; live hook passed |
 | 3 | Canonical dotenv/process settings loader | Committed as `69de038`; live hook passed |
 | 4 | Canonical PostgreSQL target lookup across clients and experiments | Committed as `2628416`; live hook passed |
-| 5 | Model-derived schemas for typed ecommerce Parquet writers | Reviewed; baseline/output checks and guard probes passed; live hook pending |
+| 5 | Model-derived schemas for typed ecommerce Parquet writers | Committed as `c783094`; live hook passed |
+| 6 | Common duration and base-threshold rules at both artifact boundaries | Baseline and full benchmark tests passed; independently reviewed; live hook pending |
 
 ## Prioritized task pool
 
@@ -51,7 +52,7 @@ not requested for this refactoring baseline.
 | 1 | Separate dataset contracts from generation orchestration | Benchmark imports core only for manifest types; three production hash implementations | Completed in `cff7b66` |
 | 2 | Give resolved row plans consistent ownership | All four plans now belong to core; fact generators take only consumed counts | Completed in `c221158` |
 | 3 | Consolidate environment precedence and target metadata | PostgreSQL client and metrics independently load dotenv then process values and map target names | Completed in `69de038` and `2628416` |
-| 4 | Share scalar scenario rules across input and saved-result boundaries | Durations and thresholds are repeated; keep distinct completeness and compatibility policies | Investigate |
+| 4 | Share scalar scenario rules across input and saved-result boundaries | Shared scalar rules preserve distinct diagnostics and completeness policies | Batch 6 |
 | 5 | Reduce repeated phase recording | Workload, setup/reset, and balance observations repeat timing and log plumbing; cleanup needs a fresh context | Investigate; require lifecycle audit tests |
 | 6 | Consolidate table-name metadata | Identity construction and writers repeat logical names; optimized encoders remain intentional | Investigate; historical output proof required |
 | 7 | Review retail writer lifecycle reuse | Three active channel writers share mechanics but have different row semantics | Investigate; failure and cross-format proof required |
@@ -177,3 +178,31 @@ Independent gpt-6-astra review confirmed the schema migration and rehashed all
 import alias before matching `NewSchema`. A follow-up probe accepted an unrelated
 receiver method and rejected an aliased Arrow call. Evidence is
 `C:/Users/peekk/AppData/Local/Temp/gengo-schema-alias-probe-0c_7pxan/checks.log`. No production correctness findings remain.
+
+Batch 5 committed as `c783094` after the live hook passed. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-verify-4061143174/summary.json`.
+Cleanup is verified and the private binary is absent.
+
+## Batch 6 evidence
+
+The scalar contract table passed at both normal input/artifact boundaries before
+and after replacing their duplicate predicates. Existing input and saved-result
+diagnostics remain exact. See [scalar-rule decision](adr-006-scalar-scenario-rules.md).
+
+## Residual rescan
+
+Independent source rescan identified command-local generation flag state as the
+next bounded batch. Existing benchmark/load/database command factories establish
+the pattern. There are no repository callers of the exported root singleton.
+
+The rescan retained retail row loops and identified the shared writer's 1 MiB
+buffer versus retail's 64 MiB policy. A generic phase runner was rejected because
+context choice, log permissions, parsing, checkpoints, and cancellation cleanup
+remain different. Extracting only three timestamp/status lines would replace
+explicit code with another call without removing caller knowledge. Logical-table
+registry work changes a persisted cross-model contract and remains pending a
+separate design decision.
+
+Independent gpt-6-astra review reran complete benchmark and architecture tests
+with no findings. The scalar table now also pins warm-up-first precedence when
+both duration inputs are invalid and checks both raw strings at both boundaries.
