@@ -166,6 +166,7 @@ Concrete abstractions are introduced alongside working implementations.
 - [x] PostgreSQL owns supported target names and their URL settings for clients, scenarios, comparisons, and metrics inference.
 - [x] Generic and typed ecommerce Parquet schemas share model-derived field mapping while preserving nullability and encoded bytes.
 - [x] Fresh scenarios and saved results share duration and base-threshold validity rules with preserved diagnostics.
+- [x] Root and generation command factories own their mutable options; command-instance isolation is verified.
 - [ ] Linux and race-check results verified.
 - [ ] Shared worker and memory budgets for larger dataset generation.
 

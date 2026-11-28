@@ -1,4 +1,4 @@
-"""Compare two Gengo binaries using the eight supported model/format pairs."""
+"""Compare CLI help and all eight generation model/format pairs across binaries."""
 
 import argparse
 import hashlib
@@ -33,6 +33,16 @@ def main():
     args = parser.parse_args()
     evidence = Path(tempfile.mkdtemp(prefix="gengo-compatibility-"))
     print(f"Evidence: {evidence}", flush=True)
+    command_cases = [[], ["--help"], ["gen", "--help"], ["db", "--help"], ["load", "--help"], ["bench", "--help"]]
+    for index, arguments in enumerate(command_cases):
+        outputs = []
+        for label, binary in (("before", args.before), ("after", args.after)):
+            output = subprocess.run([str(binary.resolve()), *arguments], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=True).stdout
+            (evidence / f"help-{index}-{label}.log").write_bytes(output)
+            outputs.append(output)
+        if outputs[0] != outputs[1]:
+            raise ValueError(f"CLI help differs: {arguments}")
+    print(f"PASS CLI help: {len(command_cases)} command cases", flush=True)
     results = []
     for model in ("ecommerce", "ecommerce-ds", "financial", "medical"):
         for output_format in ("csv", "parquet"):
@@ -46,7 +56,7 @@ def main():
                     raise ValueError(f"Manifest {field} differs: {name}")
             results.append({"case": name, "files": len(after_hashes), "dataset_id": after["dataset_id"]})
             print(f"PASS {name}: {len(after_hashes)} byte-identical files", flush=True)
-    (evidence / "summary.json").write_text(json.dumps({"status": "passed", "cases": results}, indent=2) + "\n")
+    (evidence / "summary.json").write_text(json.dumps({"status": "passed", "command_cases": len(command_cases), "cases": results}, indent=2) + "\n")
 
 
 if __name__ == "__main__":

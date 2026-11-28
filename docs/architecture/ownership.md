@@ -42,7 +42,7 @@ imports. Those files own plans; orchestration is the caller of simulation.
 
 | Owner | Responsibility and public contract | State and lifetime |
 | --- | --- | --- |
-| Root command files | Cobra flags, interactive generation entry, cancellation for PostgreSQL commands, terminal output | Generation flag variables are command-scoped in practice but package globals; other command factories use local options |
+| Root command files | Cobra factories, flags, interactive generation entry, cancellation for PostgreSQL commands, terminal output | Each root and subcommand owns local option variables; no generation option singleton |
 | core input/sizing/validation/row_counts | Own all four model plans; resolve model, format, counts, overrides, prerequisites | Resolved row plan per run; no database state |
 | core orchestration/run | `GenerateRun`, dependency ordering, staged publication, observed counts, identity construction | Resident dimensions and staging directory per run; fresh inventory replaces any supplied inventory |
 | dataset | `Identity`, `Manifest`, `OutputFile`, version constants, `Identity.ID` | Plain persisted values; no defaults, I/O, generation, or validation policy |

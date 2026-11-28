@@ -43,7 +43,8 @@ not requested for this refactoring baseline.
 | 3 | Canonical dotenv/process settings loader | Committed as `69de038`; live hook passed |
 | 4 | Canonical PostgreSQL target lookup across clients and experiments | Committed as `2628416`; live hook passed |
 | 5 | Model-derived schemas for typed ecommerce Parquet writers | Committed as `c783094`; live hook passed |
-| 6 | Common duration and base-threshold rules at both artifact boundaries | Baseline and full benchmark tests passed; independently reviewed; live hook pending |
+| 6 | Common duration and base-threshold rules at both artifact boundaries | Committed as `bc9b17f`; live hook passed |
+| 7 | Command-local generation state and root factories | Independently reviewed; isolation and original-binary comparisons passed; live hook pending |
 
 ## Prioritized task pool
 
@@ -52,7 +53,7 @@ not requested for this refactoring baseline.
 | 1 | Separate dataset contracts from generation orchestration | Benchmark imports core only for manifest types; three production hash implementations | Completed in `cff7b66` |
 | 2 | Give resolved row plans consistent ownership | All four plans now belong to core; fact generators take only consumed counts | Completed in `c221158` |
 | 3 | Consolidate environment precedence and target metadata | PostgreSQL client and metrics independently load dotenv then process values and map target names | Completed in `69de038` and `2628416` |
-| 4 | Share scalar scenario rules across input and saved-result boundaries | Shared scalar rules preserve distinct diagnostics and completeness policies | Batch 6 |
+| 4 | Share scalar scenario rules across input and saved-result boundaries | Shared scalar rules preserve distinct diagnostics and completeness policies | Completed in `bc9b17f` |
 | 5 | Reduce repeated phase recording | Workload, setup/reset, and balance observations repeat timing and log plumbing; cleanup needs a fresh context | Investigate; require lifecycle audit tests |
 | 6 | Consolidate table-name metadata | Identity construction and writers repeat logical names; optimized encoders remain intentional | Investigate; historical output proof required |
 | 7 | Review retail writer lifecycle reuse | Three active channel writers share mechanics but have different row semantics | Investigate; failure and cross-format proof required |
@@ -206,3 +207,23 @@ separate design decision.
 Independent gpt-6-astra review reran complete benchmark and architecture tests
 with no findings. The scalar table now also pins warm-up-first precedence when
 both duration inputs are invalid and checks both raw strings at both boundaries.
+
+Batch 6 committed as `bc9b17f` after the live hook passed. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-verify-2589047954/summary.json`.
+Cleanup is verified and the private binary is absent.
+
+## Batch 7 evidence
+
+Root and generation command factories now own all option bindings. The real
+two-tree test passes. A deliberate shared-worker regression makes its second
+command fail as expected; restoring local state passes. Probe evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-command-state-probe-jp0_5pbd/rejection.log`.
+See [command-state decision](adr-007-command-state.md).
+
+The original `8756b8c` binary and final candidate match six CLI help cases, all
+90 data files, all eight dataset identities, and manifest file metadata. Evidence
+is `C:/Users/peekk/AppData/Local/Temp/gengo-compatibility-jp_v2t5r/summary.json`.
+
+Independent gpt-6-astra review found no batch-7 findings, reran the two-instance
+test, and independently compared all six help pairs, 90 data-file pairs, and
+eight identity/file-metadata pairs. No production or comment findings remain.
