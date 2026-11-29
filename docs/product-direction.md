@@ -96,6 +96,10 @@ restoration. See [managed write workloads](managed-write-workload.md).
 
 ## Verification and performance experiments
 
+GitHub Actions CI is paused as of 29 November 2026. The tracked pre-commit hook
+remains the routine verification gate. Linux and race checks require explicit
+runs; restoring CI is deferred until the project is more mature.
+
 Routine verification uses one direct endpoint, a tiny dataset, and short
 workloads. It retains the full model/format correctness suite and the real CLI
 generation/import/workload/comparison workflow with verified schema cleanup.
@@ -176,7 +180,7 @@ The 29 November CI run passed Windows checks and Linux build, vet, and ordinary
 tests, but failed three benchmark cancellation tests under the Linux race
 detector. Cancellation fixtures now signal when the intended phase starts before
 the parent cancels, rather than timing cancellation from experiment startup.
-Linux race verification remains open until the corrected tests pass in CI.
+Linux race verification remains open pending an explicit run.
 
 ### First PostgreSQL increment
 

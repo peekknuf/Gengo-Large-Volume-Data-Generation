@@ -91,7 +91,8 @@ the intended changes in the index before committing.
 TestE2E builds its own binary and exercises all eight model/format combinations.
 Its default target is 0.1 GiB per case. GENGO_TEST_SIZE_GB and GENGO_TEST_TIMEOUT
 adjust fixtures. GENGO_KEEP_OUTPUT=1 retains output, so repeated runs need fresh
-destinations. CI defines Linux and Windows checks, with race checks on Linux.
+destinations. GitHub Actions CI is paused. The tracked pre-commit hook remains
+the routine verification gate; run Linux and race checks explicitly when needed.
 
 ## Contracts to preserve
 

@@ -62,7 +62,7 @@ imports. Those files own plans; orchestration is the caller of simulation.
 | generation_input.go | Borrowed-stream CLI prompt sequencing, count presentation, output directory input | One adapter call per generation command; no global stdin/stdout access |
 | utils | Terminal logo and count formatting | No domain or run state |
 | cmd/profile | Deliberate fixed 10 GiB profiling entry | Profiling file and generation run |
-| verification helpers/tests/CI | Real CLI smoke, independent database audits, cleanup, full model/format tests | New evidence directory/schema per live helper run; Go build cache is tool-owned |
+| verification helpers/tests | Real CLI smoke, independent database audits, cleanup, full model/format tests | New evidence directory/schema per live helper run; Go build cache is tool-owned |
 
 ## Contracts and deliberate parallel implementations
 
@@ -128,7 +128,7 @@ also check continuity across file boundaries in CSV and Parquet.
 | Authentication/permissions | PostgreSQL/libpq environment and dotenv credentials; optional metrics key. No application identities or user authorization layer |
 | Concurrency | Stable logical generation partitions; inventory mutex; retail channels can each consume their own worker limit; telemetry collector runs alongside experiment execution |
 | Toolchain | Go 1.25+, Arrow, gofakeit, Cobra, yaml.v3, godotenv; psql and pgbench 17+ for live workloads |
-| Verification | Full correctness tests, normal CLI tests, tiny direct-endpoint live hook, optional larger experiments; Linux/race checks configured in CI but not observed locally |
+| Verification | Full correctness tests, normal CLI tests, tiny direct-endpoint live hook, optional larger experiments; GitHub Actions CI paused, Linux/race checks require explicit runs |
 
 ## History and limits of evidence
 

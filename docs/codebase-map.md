@@ -194,8 +194,8 @@ checks when schemas change.
    timestamp units, and failure handling. Cross-format checks cover these areas.
 6. Historical seeded fixtures would strengthen compatibility testing before
    substantial generator changes.
-7. Local verification is Windows-based. CI defines Linux and race checks, whose
-   actual results require separate inspection.
+7. Local verification is Windows-based. GitHub Actions CI is paused; Linux and
+   race checks require explicit runs and separate evidence.
 
 ## Verification map
 
