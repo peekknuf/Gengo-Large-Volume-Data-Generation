@@ -51,7 +51,7 @@ not requested for this refactoring baseline.
 | 10 | Pure row planning with CLI-owned prompt/display | Committed as `05c1b2e`; live hook passed |
 | 11 | Price invariants through the production writer; delete test-only generator | Committed as `45588e2`; live hook passed |
 | 12 | Remove unreachable sizing repairs | Committed as `f3faebe`; live hook passed |
-| 13 | Canonical typed Parquet resource lifetime | Independently reviewed; full migration, fault/readback/compatibility checks passed; live hook pending |
+| 13 | Canonical typed Parquet resource lifetime | Committed as `22ab761`; live hook passed |
 
 ## Prioritized task pool
 
@@ -73,7 +73,7 @@ not requested for this refactoring baseline.
 | 14 | Pure generation input boundary | Terminal interaction moved to CLI; shared raw-input rules and pure planning remain in core | Complete, `05c1b2e` |
 | 15 | Test-only financial generation path | Price invariants now inspect production CSV rows; unused traversal removed | Complete, `45588e2` |
 | 16 | Unreachable sizing fallbacks | Exact plans pinned for subnormal, tiny, and ordinary budgets; clamps already own minimums | Complete, `f3faebe` |
-| 17 | Typed Parquet resource lifetime | Five callers migrated to one scoped operation; one private batch implementation remains shared with generic output | Batch 13 in review |
+| 17 | Typed Parquet resource lifetime | Five callers migrated to one scoped operation; one private batch implementation remains shared with generic output | Complete, `22ab761` |
 
 No new runner framework, status transition framework, generic validation modes,
 or format unification is approved by this inventory. New abstractions need a
@@ -454,3 +454,35 @@ guard intentionally rejects all Close/Release calls in those five named bodies;
 it is syntactic rather than a type or escape analysis. It has no current false
 positives; dot imports or indirect function calls can evade constructor checks.
 The tracked live hook remains the final commit gate.
+
+Batch 13 committed as `22ab761` after the live hook passed. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-verify-2019312541/summary.json`.
+Full tests/vet/build and direct database/managed-write verification passed,
+cleanup returns zero schemas, and the private binary is absent.
+
+## Final task-pool disposition
+
+All 13 implementation batches are independently reviewed, committed, and
+verified through the tracked live hook. The current safe task pool is closed as
+a prioritization judgment after the residual source scan and final cross-model
+audit. This does not establish that every future improvement has been found.
+
+The final gpt-5.6-terra audit found no additional concrete high-value safe
+refactor that clearly avoids a new design decision. Its two record flags were
+stale batch-13 status and an indirect review citation. The status and commit
+checkpoint now identify `22ab761` and its passed live evidence. The actual
+[independent review](review-013.md) is retained with its source thread/model/time;
+an appended TSV evidence row supersedes the earlier ADR-only pointer.
+The original [audit result](audit-final.md) is retained with these dispositions.
+
+The remaining decisions are the logical-table registry, generation cancellation
+and process budgets, resolved scenario/runner changes, and the standalone
+medical input contract. Their current callers and behavioral risks remain in
+the task pool. Distinct row encoders, generic/typed Parquet settings, phase
+execution functions, and utils placement are intentionally retained.
+
+Linux/race execution remains unobserved. AST ownership guards are syntactic and
+have the recorded scope limits. Routine live verification covers the direct
+endpoint; wider endpoint/profile/scaling/periodic-metrics experiments remain
+separate. The original checkout still has only its pre-existing `.env.example`
+change and untracked `verify_db.py`; this branch has not been pushed or merged.
