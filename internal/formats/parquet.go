@@ -138,7 +138,7 @@ func WriteSliceToParquet(data interface{}, targetFilename string) (err error) {
 		}
 		rowsInCurrentBatch++
 		if rowsInCurrentBatch >= parquetWriteBatchSize {
-			if err = WriteTypedBatch(writer, builder, targetFilename); err != nil {
+			if err = writeParquetBatch(writer, builder, targetFilename); err != nil {
 				return err
 			}
 			rowsInCurrentBatch = 0
@@ -147,7 +147,7 @@ func WriteSliceToParquet(data interface{}, targetFilename string) (err error) {
 
 	if rowsInCurrentBatch > 0 {
 		fmt.Printf("Writing final %d rows for %s parquet...\n", rowsInCurrentBatch, targetFilename)
-		if err = WriteTypedBatch(writer, builder, targetFilename); err != nil {
+		if err = writeParquetBatch(writer, builder, targetFilename); err != nil {
 			return err
 		}
 	}

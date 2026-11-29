@@ -62,6 +62,8 @@ func TestPackageBoundaries(t *testing.T) {
 			edges[owner] = nil
 		}
 		arrowPackage := ""
+		arrowArrayPackage := ""
+		parquetArrowPackage := ""
 		bufferPackage := ""
 		formatPackage := ""
 		for _, spec := range file.Imports {
@@ -73,6 +75,18 @@ func TestPackageBoundaries(t *testing.T) {
 				arrowPackage = "arrow"
 				if spec.Name != nil {
 					arrowPackage = spec.Name.Name
+				}
+			}
+			if dependency == "github.com/apache/arrow-go/v18/arrow/array" {
+				arrowArrayPackage = "array"
+				if spec.Name != nil {
+					arrowArrayPackage = spec.Name.Name
+				}
+			}
+			if dependency == "github.com/apache/arrow-go/v18/parquet/pqarrow" {
+				parquetArrowPackage = "pqarrow"
+				if spec.Name != nil {
+					parquetArrowPackage = spec.Name.Name
 				}
 			}
 			if dependency == "bufio" {
@@ -108,6 +122,26 @@ func TestPackageBoundaries(t *testing.T) {
 			}
 		}
 		ast.Inspect(file, func(node ast.Node) bool {
+			if function, ok := node.(*ast.FuncDecl); ok {
+				typedProducer := owner == "formats" && slices.Contains([]string{"WriteOrderHeadersToParquetTyped", "WriteOrderItemsToParquetTyped"}, function.Name.Name) || owner == "simulation/ecommerce-ds" && slices.Contains([]string{"generateStoreSalesWorkerParquet", "generateCatalogSalesWorkerParquet", "generateWebSalesWorkerParquet"}, function.Name.Name)
+				if typedProducer {
+					ast.Inspect(function.Body, func(child ast.Node) bool {
+						if call, ok := child.(*ast.CallExpr); ok {
+							if selector, ok := call.Fun.(*ast.SelectorExpr); ok && (selector.Sel.Name == "Close" || selector.Sel.Name == "Release") {
+								t.Errorf("typed Parquet cleanup belongs to WriteTypedParquet, found in %s", function.Name.Name)
+							}
+						}
+						return true
+					})
+				}
+			}
+			if call, ok := node.(*ast.CallExpr); ok && !(owner == "formats" && slices.Contains([]string{"parquet.go", "parquet_typed.go"}, filepath.Base(path))) {
+				if selector, ok := call.Fun.(*ast.SelectorExpr); ok {
+					if name, ok := selector.X.(*ast.Ident); ok && (name.Name == parquetArrowPackage && selector.Sel.Name == "NewFileWriter" || name.Name == arrowArrayPackage && selector.Sel.Name == "NewRecordBuilder") {
+						t.Errorf("Parquet resource construction belongs to formats, found in %s", path)
+					}
+				}
+			}
 			if call, ok := node.(*ast.CallExpr); ok && owner == "core" && slices.Contains([]string{"input.go", "sizing.go", "validation.go", "row_counts.go"}, filepath.Base(path)) {
 				if selector, ok := call.Fun.(*ast.SelectorExpr); ok {
 					if name, ok := selector.X.(*ast.Ident); ok && name.Name == formatPackage && (strings.HasPrefix(selector.Sel.Name, "Print") || strings.HasPrefix(selector.Sel.Name, "Scan") || strings.HasPrefix(selector.Sel.Name, "Fprint") || strings.HasPrefix(selector.Sel.Name, "Fscan")) {

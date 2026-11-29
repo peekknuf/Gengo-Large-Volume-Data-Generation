@@ -77,7 +77,8 @@ and retail encoders avoid reflection and large intermediate row collections on
 active hot paths. Ecommerce CSV timestamps use Unix seconds and an explicit
 header override; Parquet timestamps use microseconds. Removing these distinctions
 would change behavior or memory use. Shared writer lifecycle already lives in
-`WriteCSVFile`, `CreateTypedParquetWriter`, and `WriteTypedBatch`.
+`WriteCSVFile`, `WriteOwnedCSV`, and `WriteTypedParquet`, with private Parquet
+batch handling shared across generic and typed writers.
 
 `WriteCSVFile` owns generic path creation and its 1 MiB default. `WriteOwnedCSV`
 owns final flushing and closing of acquired CSV streams. Retail opens its files
@@ -103,6 +104,14 @@ custom SQL snapshots have persisted hashes; equivalent SQL formatting can still
 break saved-result compatibility.
 
 ## Cross-cutting inventory
+
+`formats.WriteTypedParquet` owns typed Parquet creation and cleanup. Ecommerce
+and retail callbacks borrow the record builder and bound batch function; schemas,
+row production, 65,536-row batching, and inventory registration stay with their
+callers. The private batch writer is shared with generic Parquet, whose
+dictionary-enabled construction remains distinct. Architecture checks prohibit
+resource cleanup in the five typed producers and construction outside the two
+formats writer files.
 
 Financial price invariants are checked through `GenerateDailyStockPrices` CSV
 output. The unused in-memory generation traversal has been removed; `priceSeries`

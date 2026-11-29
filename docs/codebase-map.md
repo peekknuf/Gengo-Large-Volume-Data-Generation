@@ -53,7 +53,7 @@ product-direction.md for the agreed order.
 | Run | core.GenerateRun creates a fresh Inventory and sibling staging directory, then dispatches model-specific orchestration. |
 | Dimensions | Simulation functions use per-table streams and faker instances. Dimensions stay resident for relationships and sampling. |
 | Facts | generation.Partitions schedules logical jobs. Medical partitions rows, e-commerce partitions orders and items, financial groups companies, and retail schedules each channel. |
-| Serialization | Callers use generic writers, typed Parquet writers, and specialized direct CSV/Arrow encoders. |
+| Serialization | Formats owns buffered CSV and typed Parquet resource lifetime; callbacks retain specialized row encoding and batch policy. Generic Parquet retains its distinct dictionary settings. |
 | Completion | Successful writers register counts and key boundaries. core.writeManifest checks totals and physical sizes before publication. |
 
 Dataset identity includes schema and algorithm versions, model, counts, seed,
@@ -157,7 +157,7 @@ and does not claim statistical significance. See benchmark-comparisons.md.
 | formats.WriteSliceData | Generic CSV and Parquet encoding for dimensions and financial/medical facts. |
 | formats.WriteCSVFile and WriteOwnedCSV | Generic path creation and default buffering, plus shared flush/close ownership for generic, e-commerce, and retail CSV encoders. |
 | formats.WriteOrderHeadersToParquetTyped and WriteOrderItemsToParquetTyped | Active typed e-commerce fact encoders. |
-| formats.CreateTypedParquetWriter and WriteTypedBatch | Arrow setup for typed writers and batch handling shared with generic Parquet. Retail appends directly to Arrow builders. |
+| formats.WriteTypedParquet | Scoped ownership for typed Parquet resources and a bound batch function. Private batch handling remains shared with generic Parquet; retail appends directly to borrowed Arrow builders. |
 | ecommerce-ds.GenerateStoreSalesOptimized | Active store-sales path alongside the catalog and web channel equivalents. |
 | cmd/profile | Separate entry point that generates a fixed 10 GiB e-commerce CSV run and writes cpu.prof. |
 

@@ -50,7 +50,8 @@ not requested for this refactoring baseline.
 | 9 | Canonical buffered CSV resource lifetime | Committed as `6e6f9fd`; live hook passed |
 | 10 | Pure row planning with CLI-owned prompt/display | Committed as `05c1b2e`; live hook passed |
 | 11 | Price invariants through the production writer; delete test-only generator | Committed as `45588e2`; live hook passed |
-| 12 | Remove unreachable sizing repairs | Independently reviewed; baseline and targeted tests passed; live hook pending |
+| 12 | Remove unreachable sizing repairs | Committed as `f3faebe`; live hook passed |
+| 13 | Canonical typed Parquet resource lifetime | Independently reviewed; full migration, fault/readback/compatibility checks passed; live hook pending |
 
 ## Prioritized task pool
 
@@ -71,8 +72,8 @@ not requested for this refactoring baseline.
 | 13 | Standalone simulation input contract | Core guards current callers. Medical direct calls retain existing unchecked negative/empty-dimension behavior | Pending a separate API-contract decision; no new behavior introduced |
 | 14 | Pure generation input boundary | Terminal interaction moved to CLI; shared raw-input rules and pure planning remain in core | Complete, `05c1b2e` |
 | 15 | Test-only financial generation path | Price invariants now inspect production CSV rows; unused traversal removed | Complete, `45588e2` |
-| 16 | Unreachable sizing fallbacks | Exact plans pinned for subnormal, tiny, and ordinary budgets; clamps already own minimums | Batch 12 in review |
-| 17 | Typed Parquet resource lifetime | Five callers repeat release, writer close, and conditional file close; preserve writer/error policy | Design pending after batch 12 |
+| 16 | Unreachable sizing fallbacks | Exact plans pinned for subnormal, tiny, and ordinary budgets; clamps already own minimums | Complete, `f3faebe` |
+| 17 | Typed Parquet resource lifetime | Five callers migrated to one scoped operation; one private batch implementation remains shared with generic output | Batch 13 in review |
 
 No new runner framework, status transition framework, generic validation modes,
 or format unification is approved by this inventory. New abstractions need a
@@ -414,3 +415,42 @@ hook remains the final commit gate.
 The residual source scan recommends typed-Parquet resource ownership next.
 It retains distinct generic/typed writer policies, row encoders, phase execution,
 and utils placement. Larger contracts remain in the pending task pool.
+
+Batch 12 committed as `f3faebe` after the live hook passed. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-verify-599727065/summary.json`.
+Direct database and managed-write verification passed, cleanup returns zero
+schemas, and the private binary is absent.
+
+## Batch 13: typed Parquet resource ownership
+
+Three sketches and a separate judge selected a synchronous scoped operation with
+a borrowed builder and bound batch function. Formats owns construction and
+cleanup; row producers retain schemas, append loops, RNG, cancellation, batching,
+and registration. All five constructor callers migrated, the old constructor is
+deleted, and the batch helper is now private and still shared with generic
+Parquet. See [typed Parquet decision](adr-013-typed-parquet-ownership.md).
+
+The design review corrected the initial grounding: retail Parquet batches are
+65,536 rows, while 50,000 is a CSV-only flush interval. The corrected 65,537-row
+Parquet fixtures and real-file readbacks for all five writers passed before
+production changes. The saved baseline binary has clean `f3faebe` provenance.
+Design reports, baseline/fault-test logs, and mutation evidence are in
+`C:/Users/peekk/AppData/Local/Temp/gengo-parquet-design-83ee7dcbc9034f31b5ccfafc6058c26f`.
+
+The migration preserves existing body/close-error precedence and post-construction
+panic cleanup rather than joining errors or changing fallback closes. Fault tests
+exercise the real Arrow writer with local failing streams. Ownership checks
+reject aliased out-of-owner construction and cleanup in typed row producers.
+Deliberate constructor, producer-cleanup, and missing-release mutations fail
+their expected gates; restored format and architecture tests pass.
+
+All-model/format compatibility plus CSV and Parquet boundaries matches six help
+cases, 137 data files, and 11 identities/file metadata sets. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-compatibility-pndzdxf_/summary.json`.
+Independent gpt-6-astra review found no blocking findings, reran the relevant
+uncached tests, and independently rehashed all 137 file pairs and checked the
+manifest/help pairs. No changed comments require deletion. The typed-producer
+guard intentionally rejects all Close/Release calls in those five named bodies;
+it is syntactic rather than a type or escape analysis. It has no current false
+positives; dot imports or indirect function calls can evade constructor checks.
+The tracked live hook remains the final commit gate.

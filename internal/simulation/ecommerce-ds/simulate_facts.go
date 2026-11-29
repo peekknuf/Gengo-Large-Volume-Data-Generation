@@ -240,7 +240,7 @@ func generateStoreSalesWorker(ctx context.Context, count int, startTicket int64,
 	})
 }
 
-func generateStoreSalesWorkerParquet(ctx context.Context, count int, startTicket int64, dims SaleDimensions, itemSampler, customerSampler, storeSampler, promoSampler *AliasSampler, filename string, rng *rand.Rand) (err error) {
+func generateStoreSalesWorkerParquet(ctx context.Context, count int, startTicket int64, dims SaleDimensions, itemSampler, customerSampler, storeSampler, promoSampler *AliasSampler, filename string, rng *rand.Rand) error {
 
 	schema := arrow.NewSchema([]arrow.Field{
 		{Name: "ss_sold_date_sk", Type: arrow.PrimitiveTypes.Int64},
@@ -268,102 +268,88 @@ func generateStoreSalesWorkerParquet(ctx context.Context, count int, startTicket
 		{Name: "ss_net_profit", Type: arrow.PrimitiveTypes.Float64},
 	}, nil)
 
-	file, writer, builder, err := formats.CreateTypedParquetWriter(schema, filename)
-	if err != nil {
-		return err
-	}
-	defer func() {
-		if err != nil && file != nil {
-			_ = file.Close()
+	return formats.WriteTypedParquet(filename, schema, func(builder *array.RecordBuilder, writeBatch func() error) error {
+		b0 := builder.Field(0).(*array.Int64Builder)
+		b1 := builder.Field(1).(*array.Int64Builder)
+		b2 := builder.Field(2).(*array.Int64Builder)
+		b3 := builder.Field(3).(*array.Int64Builder)
+		b4 := builder.Field(4).(*array.Int64Builder)
+		b5 := builder.Field(5).(*array.Int64Builder)
+		b6 := builder.Field(6).(*array.Int64Builder)
+		b7 := builder.Field(7).(*array.Int64Builder)
+		b8 := builder.Field(8).(*array.Int64Builder)
+		b9 := builder.Field(9).(*array.Int64Builder)
+		b10 := builder.Field(10).(*array.Int32Builder)
+		b11 := builder.Field(11).(*array.Float64Builder)
+		b12 := builder.Field(12).(*array.Float64Builder)
+		b13 := builder.Field(13).(*array.Float64Builder)
+		b14 := builder.Field(14).(*array.Float64Builder)
+		b15 := builder.Field(15).(*array.Float64Builder)
+		b16 := builder.Field(16).(*array.Float64Builder)
+		b17 := builder.Field(17).(*array.Float64Builder)
+		b18 := builder.Field(18).(*array.Float64Builder)
+		b19 := builder.Field(19).(*array.Float64Builder)
+		b20 := builder.Field(20).(*array.Float64Builder)
+		b21 := builder.Field(21).(*array.Float64Builder)
+		b22 := builder.Field(22).(*array.Float64Builder)
+
+		for i := 0; i < count; i++ {
+			if i%1024 == 0 && ctx.Err() != nil {
+				return ctx.Err()
+			}
+			buyer := dims.Customers[customerSampler.Sample(rng)]
+			quantity := rng.Intn(10) + 1
+			listPriceCents := int64(1000 + rng.Intn(100000))
+			salesPriceCents := listPriceCents * int64(80+rng.Intn(21)) / 100
+			wholesaleCents := salesPriceCents * int64(60+rng.Intn(21)) / 100
+
+			extDiscountAmt := (listPriceCents - salesPriceCents) * int64(quantity)
+			extSalesPrice := salesPriceCents * int64(quantity)
+			extWholesaleCost := wholesaleCents * int64(quantity)
+			extListPrice := listPriceCents * int64(quantity)
+			extTax := extSalesPrice * 8 / 100
+			netPaid := extSalesPrice
+			netPaidIncTax := netPaid + extTax
+			netProfit := netPaid - extWholesaleCost
+
+			b0.Append(dims.Dates[rng.Intn(len(dims.Dates))])
+			b1.Append(dims.Times[rng.Intn(len(dims.Times))])
+			b2.Append(itemSampler.Sample(rng))
+			b3.Append(buyer.ID)
+			b4.Append(buyer.Demographics)
+			b5.Append(buyer.Household)
+			b6.Append(buyer.Address)
+			b7.Append(storeSampler.Sample(rng))
+			b8.Append(promoSampler.Sample(rng))
+			b9.Append(startTicket + int64(i))
+			b10.Append(int32(quantity))
+			b11.Append(float64(wholesaleCents) / 100.0)
+			b12.Append(float64(listPriceCents) / 100.0)
+			b13.Append(float64(salesPriceCents) / 100.0)
+			b14.Append(float64(extDiscountAmt) / 100.0)
+			b15.Append(float64(extSalesPrice) / 100.0)
+			b16.Append(float64(extWholesaleCost) / 100.0)
+			b17.Append(float64(extListPrice) / 100.0)
+			b18.Append(float64(extTax) / 100.0)
+			b19.Append(0.0)
+			b20.Append(float64(netPaid) / 100.0)
+			b21.Append(float64(netPaidIncTax) / 100.0)
+			b22.Append(float64(netProfit) / 100.0)
+
+			if (i+1)%65536 == 0 {
+				if err := writeBatch(); err != nil {
+					return err
+				}
+			}
 		}
-	}()
-	defer func() {
-		if closeErr := writer.Close(); closeErr != nil && err == nil {
-			err = fmt.Errorf("error closing parquet writer for %s: %w", filename, closeErr)
-		}
-	}()
-	defer builder.Release()
 
-	b0 := builder.Field(0).(*array.Int64Builder)
-	b1 := builder.Field(1).(*array.Int64Builder)
-	b2 := builder.Field(2).(*array.Int64Builder)
-	b3 := builder.Field(3).(*array.Int64Builder)
-	b4 := builder.Field(4).(*array.Int64Builder)
-	b5 := builder.Field(5).(*array.Int64Builder)
-	b6 := builder.Field(6).(*array.Int64Builder)
-	b7 := builder.Field(7).(*array.Int64Builder)
-	b8 := builder.Field(8).(*array.Int64Builder)
-	b9 := builder.Field(9).(*array.Int64Builder)
-	b10 := builder.Field(10).(*array.Int32Builder)
-	b11 := builder.Field(11).(*array.Float64Builder)
-	b12 := builder.Field(12).(*array.Float64Builder)
-	b13 := builder.Field(13).(*array.Float64Builder)
-	b14 := builder.Field(14).(*array.Float64Builder)
-	b15 := builder.Field(15).(*array.Float64Builder)
-	b16 := builder.Field(16).(*array.Float64Builder)
-	b17 := builder.Field(17).(*array.Float64Builder)
-	b18 := builder.Field(18).(*array.Float64Builder)
-	b19 := builder.Field(19).(*array.Float64Builder)
-	b20 := builder.Field(20).(*array.Float64Builder)
-	b21 := builder.Field(21).(*array.Float64Builder)
-	b22 := builder.Field(22).(*array.Float64Builder)
-
-	for i := 0; i < count; i++ {
-		if i%1024 == 0 && ctx.Err() != nil {
-			return ctx.Err()
-		}
-		buyer := dims.Customers[customerSampler.Sample(rng)]
-		quantity := rng.Intn(10) + 1
-		listPriceCents := int64(1000 + rng.Intn(100000))
-		salesPriceCents := listPriceCents * int64(80+rng.Intn(21)) / 100
-		wholesaleCents := salesPriceCents * int64(60+rng.Intn(21)) / 100
-
-		extDiscountAmt := (listPriceCents - salesPriceCents) * int64(quantity)
-		extSalesPrice := salesPriceCents * int64(quantity)
-		extWholesaleCost := wholesaleCents * int64(quantity)
-		extListPrice := listPriceCents * int64(quantity)
-		extTax := extSalesPrice * 8 / 100
-		netPaid := extSalesPrice
-		netPaidIncTax := netPaid + extTax
-		netProfit := netPaid - extWholesaleCost
-
-		b0.Append(dims.Dates[rng.Intn(len(dims.Dates))])
-		b1.Append(dims.Times[rng.Intn(len(dims.Times))])
-		b2.Append(itemSampler.Sample(rng))
-		b3.Append(buyer.ID)
-		b4.Append(buyer.Demographics)
-		b5.Append(buyer.Household)
-		b6.Append(buyer.Address)
-		b7.Append(storeSampler.Sample(rng))
-		b8.Append(promoSampler.Sample(rng))
-		b9.Append(startTicket + int64(i))
-		b10.Append(int32(quantity))
-		b11.Append(float64(wholesaleCents) / 100.0)
-		b12.Append(float64(listPriceCents) / 100.0)
-		b13.Append(float64(salesPriceCents) / 100.0)
-		b14.Append(float64(extDiscountAmt) / 100.0)
-		b15.Append(float64(extSalesPrice) / 100.0)
-		b16.Append(float64(extWholesaleCost) / 100.0)
-		b17.Append(float64(extListPrice) / 100.0)
-		b18.Append(float64(extTax) / 100.0)
-		b19.Append(0.0)
-		b20.Append(float64(netPaid) / 100.0)
-		b21.Append(float64(netPaidIncTax) / 100.0)
-		b22.Append(float64(netProfit) / 100.0)
-
-		if (i+1)%65536 == 0 {
-			if err = formats.WriteTypedBatch(writer, builder, filename); err != nil {
+		if count%65536 != 0 {
+			if err := writeBatch(); err != nil {
 				return err
 			}
 		}
-	}
-
-	if count%65536 != 0 {
-		if err = formats.WriteTypedBatch(writer, builder, filename); err != nil {
-			return err
-		}
-	}
-	return nil
+		return nil
+	})
 }
 
 func writeSaleShards(parent context.Context, count int, dir, channel, format string, write func(context.Context, int, int64, string, *rand.Rand) error, cfg generation.Config) error {
@@ -540,7 +526,7 @@ func generateCatalogSalesWorker(ctx context.Context, count int, startOrder int64
 	})
 }
 
-func generateCatalogSalesWorkerParquet(ctx context.Context, count int, startOrder int64, dims SaleDimensions, itemSKs, callCenterSKs, catalogPageSKs, shipModeSKs, warehouseSKs, promoSKs []int64, filename string, rng *rand.Rand) (err error) {
+func generateCatalogSalesWorkerParquet(ctx context.Context, count int, startOrder int64, dims SaleDimensions, itemSKs, callCenterSKs, catalogPageSKs, shipModeSKs, warehouseSKs, promoSKs []int64, filename string, rng *rand.Rand) error {
 
 	schema := arrow.NewSchema([]arrow.Field{
 		{Name: "cs_sold_date_sk", Type: arrow.PrimitiveTypes.Int64},
@@ -579,136 +565,122 @@ func generateCatalogSalesWorkerParquet(ctx context.Context, count int, startOrde
 		{Name: "cs_net_profit", Type: arrow.PrimitiveTypes.Float64},
 	}, nil)
 
-	file, writer, builder, err := formats.CreateTypedParquetWriter(schema, filename)
-	if err != nil {
-		return err
-	}
-	defer func() {
-		if err != nil && file != nil {
-			_ = file.Close()
+	return formats.WriteTypedParquet(filename, schema, func(builder *array.RecordBuilder, writeBatch func() error) error {
+		b0 := builder.Field(0).(*array.Int64Builder)
+		b1 := builder.Field(1).(*array.Int64Builder)
+		b2 := builder.Field(2).(*array.Int64Builder)
+		b3 := builder.Field(3).(*array.Int64Builder)
+		b4 := builder.Field(4).(*array.Int64Builder)
+		b5 := builder.Field(5).(*array.Int64Builder)
+		b6 := builder.Field(6).(*array.Int64Builder)
+		b7 := builder.Field(7).(*array.Int64Builder)
+		b8 := builder.Field(8).(*array.Int64Builder)
+		b9 := builder.Field(9).(*array.Int64Builder)
+		b10 := builder.Field(10).(*array.Int64Builder)
+		b11 := builder.Field(11).(*array.Int64Builder)
+		b12 := builder.Field(12).(*array.Int64Builder)
+		b13 := builder.Field(13).(*array.Int64Builder)
+		b14 := builder.Field(14).(*array.Int64Builder)
+		b15 := builder.Field(15).(*array.Int64Builder)
+		b16 := builder.Field(16).(*array.Int64Builder)
+		b17 := builder.Field(17).(*array.Int64Builder)
+		b18 := builder.Field(18).(*array.Int32Builder)
+		b19 := builder.Field(19).(*array.Float64Builder)
+		b20 := builder.Field(20).(*array.Float64Builder)
+		b21 := builder.Field(21).(*array.Float64Builder)
+		b22 := builder.Field(22).(*array.Float64Builder)
+		b23 := builder.Field(23).(*array.Float64Builder)
+		b24 := builder.Field(24).(*array.Float64Builder)
+		b25 := builder.Field(25).(*array.Float64Builder)
+		b26 := builder.Field(26).(*array.Float64Builder)
+		b27 := builder.Field(27).(*array.Float64Builder)
+		b28 := builder.Field(28).(*array.Float64Builder)
+		b29 := builder.Field(29).(*array.Float64Builder)
+		b30 := builder.Field(30).(*array.Float64Builder)
+		b31 := builder.Field(31).(*array.Float64Builder)
+		b32 := builder.Field(32).(*array.Float64Builder)
+		b33 := builder.Field(33).(*array.Float64Builder)
+
+		for i := 0; i < count; i++ {
+			if i%1024 == 0 && ctx.Err() != nil {
+				return ctx.Err()
+			}
+			sold, shipped := dims.datesForShipment(rng)
+			bill := dims.Customers[rng.Intn(len(dims.Customers))]
+			ship := dims.Customers[rng.Intn(len(dims.Customers))]
+			quantity := rng.Intn(10) + 1
+			listPriceCents := int64(1000 + rng.Intn(100000))
+			salesPriceCents := listPriceCents * int64(80+rng.Intn(21)) / 100
+			wholesaleCents := salesPriceCents * int64(60+rng.Intn(21)) / 100
+
+			extDiscountAmt := (listPriceCents - salesPriceCents) * int64(quantity)
+			extSalesPrice := salesPriceCents * int64(quantity)
+			extWholesaleCost := wholesaleCents * int64(quantity)
+			extListPrice := listPriceCents * int64(quantity)
+			extTax := extSalesPrice * 8 / 100
+			key1 := dims.Times[rng.Intn(len(dims.Times))]
+			key11 := callCenterSKs[rng.Intn(len(callCenterSKs))]
+			key12 := catalogPageSKs[rng.Intn(len(catalogPageSKs))]
+			key13 := shipModeSKs[rng.Intn(len(shipModeSKs))]
+			key14 := warehouseSKs[rng.Intn(len(warehouseSKs))]
+			key15 := itemSKs[rng.Intn(len(itemSKs))]
+			key16 := promoSKs[rng.Intn(len(promoSKs))]
+			extShipCost := int64(500 + rng.Intn(2000))
+			netPaid := extSalesPrice
+			netPaidIncTax := netPaid + extTax
+			netPaidIncShip := netPaid + extShipCost
+			netPaidIncShipTax := netPaidIncShip + extTax
+			netProfit := netPaid - extWholesaleCost
+
+			b0.Append(sold)
+			b1.Append(key1)
+			b2.Append(shipped)
+			b3.Append(bill.ID)
+			b4.Append(bill.Demographics)
+			b5.Append(bill.Household)
+			b6.Append(bill.Address)
+			b7.Append(ship.ID)
+			b8.Append(ship.Demographics)
+			b9.Append(ship.Household)
+			b10.Append(ship.Address)
+			b11.Append(key11)
+			b12.Append(key12)
+			b13.Append(key13)
+			b14.Append(key14)
+			b15.Append(key15)
+			b16.Append(key16)
+			b17.Append(startOrder + int64(i))
+			b18.Append(int32(quantity))
+			b19.Append(float64(wholesaleCents) / 100.0)
+			b20.Append(float64(listPriceCents) / 100.0)
+			b21.Append(float64(salesPriceCents) / 100.0)
+			b22.Append(float64(extDiscountAmt) / 100.0)
+			b23.Append(float64(extSalesPrice) / 100.0)
+			b24.Append(float64(extWholesaleCost) / 100.0)
+			b25.Append(float64(extListPrice) / 100.0)
+			b26.Append(float64(extTax) / 100.0)
+			b27.Append(0.0)
+			b28.Append(float64(extShipCost) / 100.0)
+			b29.Append(float64(netPaid) / 100.0)
+			b30.Append(float64(netPaidIncTax) / 100.0)
+			b31.Append(float64(netPaidIncShip) / 100.0)
+			b32.Append(float64(netPaidIncShipTax) / 100.0)
+			b33.Append(float64(netProfit) / 100.0)
+
+			if (i+1)%65536 == 0 {
+				if err := writeBatch(); err != nil {
+					return err
+				}
+			}
 		}
-	}()
-	defer func() {
-		if closeErr := writer.Close(); closeErr != nil && err == nil {
-			err = fmt.Errorf("error closing parquet writer for %s: %w", filename, closeErr)
-		}
-	}()
-	defer builder.Release()
 
-	b0 := builder.Field(0).(*array.Int64Builder)
-	b1 := builder.Field(1).(*array.Int64Builder)
-	b2 := builder.Field(2).(*array.Int64Builder)
-	b3 := builder.Field(3).(*array.Int64Builder)
-	b4 := builder.Field(4).(*array.Int64Builder)
-	b5 := builder.Field(5).(*array.Int64Builder)
-	b6 := builder.Field(6).(*array.Int64Builder)
-	b7 := builder.Field(7).(*array.Int64Builder)
-	b8 := builder.Field(8).(*array.Int64Builder)
-	b9 := builder.Field(9).(*array.Int64Builder)
-	b10 := builder.Field(10).(*array.Int64Builder)
-	b11 := builder.Field(11).(*array.Int64Builder)
-	b12 := builder.Field(12).(*array.Int64Builder)
-	b13 := builder.Field(13).(*array.Int64Builder)
-	b14 := builder.Field(14).(*array.Int64Builder)
-	b15 := builder.Field(15).(*array.Int64Builder)
-	b16 := builder.Field(16).(*array.Int64Builder)
-	b17 := builder.Field(17).(*array.Int64Builder)
-	b18 := builder.Field(18).(*array.Int32Builder)
-	b19 := builder.Field(19).(*array.Float64Builder)
-	b20 := builder.Field(20).(*array.Float64Builder)
-	b21 := builder.Field(21).(*array.Float64Builder)
-	b22 := builder.Field(22).(*array.Float64Builder)
-	b23 := builder.Field(23).(*array.Float64Builder)
-	b24 := builder.Field(24).(*array.Float64Builder)
-	b25 := builder.Field(25).(*array.Float64Builder)
-	b26 := builder.Field(26).(*array.Float64Builder)
-	b27 := builder.Field(27).(*array.Float64Builder)
-	b28 := builder.Field(28).(*array.Float64Builder)
-	b29 := builder.Field(29).(*array.Float64Builder)
-	b30 := builder.Field(30).(*array.Float64Builder)
-	b31 := builder.Field(31).(*array.Float64Builder)
-	b32 := builder.Field(32).(*array.Float64Builder)
-	b33 := builder.Field(33).(*array.Float64Builder)
-
-	for i := 0; i < count; i++ {
-		if i%1024 == 0 && ctx.Err() != nil {
-			return ctx.Err()
-		}
-		sold, shipped := dims.datesForShipment(rng)
-		bill := dims.Customers[rng.Intn(len(dims.Customers))]
-		ship := dims.Customers[rng.Intn(len(dims.Customers))]
-		quantity := rng.Intn(10) + 1
-		listPriceCents := int64(1000 + rng.Intn(100000))
-		salesPriceCents := listPriceCents * int64(80+rng.Intn(21)) / 100
-		wholesaleCents := salesPriceCents * int64(60+rng.Intn(21)) / 100
-
-		extDiscountAmt := (listPriceCents - salesPriceCents) * int64(quantity)
-		extSalesPrice := salesPriceCents * int64(quantity)
-		extWholesaleCost := wholesaleCents * int64(quantity)
-		extListPrice := listPriceCents * int64(quantity)
-		extTax := extSalesPrice * 8 / 100
-		key1 := dims.Times[rng.Intn(len(dims.Times))]
-		key11 := callCenterSKs[rng.Intn(len(callCenterSKs))]
-		key12 := catalogPageSKs[rng.Intn(len(catalogPageSKs))]
-		key13 := shipModeSKs[rng.Intn(len(shipModeSKs))]
-		key14 := warehouseSKs[rng.Intn(len(warehouseSKs))]
-		key15 := itemSKs[rng.Intn(len(itemSKs))]
-		key16 := promoSKs[rng.Intn(len(promoSKs))]
-		extShipCost := int64(500 + rng.Intn(2000))
-		netPaid := extSalesPrice
-		netPaidIncTax := netPaid + extTax
-		netPaidIncShip := netPaid + extShipCost
-		netPaidIncShipTax := netPaidIncShip + extTax
-		netProfit := netPaid - extWholesaleCost
-
-		b0.Append(sold)
-		b1.Append(key1)
-		b2.Append(shipped)
-		b3.Append(bill.ID)
-		b4.Append(bill.Demographics)
-		b5.Append(bill.Household)
-		b6.Append(bill.Address)
-		b7.Append(ship.ID)
-		b8.Append(ship.Demographics)
-		b9.Append(ship.Household)
-		b10.Append(ship.Address)
-		b11.Append(key11)
-		b12.Append(key12)
-		b13.Append(key13)
-		b14.Append(key14)
-		b15.Append(key15)
-		b16.Append(key16)
-		b17.Append(startOrder + int64(i))
-		b18.Append(int32(quantity))
-		b19.Append(float64(wholesaleCents) / 100.0)
-		b20.Append(float64(listPriceCents) / 100.0)
-		b21.Append(float64(salesPriceCents) / 100.0)
-		b22.Append(float64(extDiscountAmt) / 100.0)
-		b23.Append(float64(extSalesPrice) / 100.0)
-		b24.Append(float64(extWholesaleCost) / 100.0)
-		b25.Append(float64(extListPrice) / 100.0)
-		b26.Append(float64(extTax) / 100.0)
-		b27.Append(0.0)
-		b28.Append(float64(extShipCost) / 100.0)
-		b29.Append(float64(netPaid) / 100.0)
-		b30.Append(float64(netPaidIncTax) / 100.0)
-		b31.Append(float64(netPaidIncShip) / 100.0)
-		b32.Append(float64(netPaidIncShipTax) / 100.0)
-		b33.Append(float64(netProfit) / 100.0)
-
-		if (i+1)%65536 == 0 {
-			if err = formats.WriteTypedBatch(writer, builder, filename); err != nil {
+		if count%65536 != 0 {
+			if err := writeBatch(); err != nil {
 				return err
 			}
 		}
-	}
-
-	if count%65536 != 0 {
-		if err = formats.WriteTypedBatch(writer, builder, filename); err != nil {
-			return err
-		}
-	}
-	return nil
+		return nil
+	})
 }
 
 // GenerateCatalogSalesOptimized generates catalog sales using worker-based file sharding
@@ -853,7 +825,7 @@ func generateWebSalesWorker(ctx context.Context, count int, startOrder int64, di
 	})
 }
 
-func generateWebSalesWorkerParquet(ctx context.Context, count int, startOrder int64, dims SaleDimensions, itemSKs, webPageSKs, webSiteSKs, shipModeSKs, warehouseSKs, promoSKs []int64, filename string, rng *rand.Rand) (err error) {
+func generateWebSalesWorkerParquet(ctx context.Context, count int, startOrder int64, dims SaleDimensions, itemSKs, webPageSKs, webSiteSKs, shipModeSKs, warehouseSKs, promoSKs []int64, filename string, rng *rand.Rand) error {
 
 	schema := arrow.NewSchema([]arrow.Field{
 		{Name: "ws_sold_date_sk", Type: arrow.PrimitiveTypes.Int64},
@@ -892,136 +864,122 @@ func generateWebSalesWorkerParquet(ctx context.Context, count int, startOrder in
 		{Name: "ws_net_profit", Type: arrow.PrimitiveTypes.Float64},
 	}, nil)
 
-	file, writer, builder, err := formats.CreateTypedParquetWriter(schema, filename)
-	if err != nil {
-		return err
-	}
-	defer func() {
-		if err != nil && file != nil {
-			_ = file.Close()
+	return formats.WriteTypedParquet(filename, schema, func(builder *array.RecordBuilder, writeBatch func() error) error {
+		b0 := builder.Field(0).(*array.Int64Builder)
+		b1 := builder.Field(1).(*array.Int64Builder)
+		b2 := builder.Field(2).(*array.Int64Builder)
+		b3 := builder.Field(3).(*array.Int64Builder)
+		b4 := builder.Field(4).(*array.Int64Builder)
+		b5 := builder.Field(5).(*array.Int64Builder)
+		b6 := builder.Field(6).(*array.Int64Builder)
+		b7 := builder.Field(7).(*array.Int64Builder)
+		b8 := builder.Field(8).(*array.Int64Builder)
+		b9 := builder.Field(9).(*array.Int64Builder)
+		b10 := builder.Field(10).(*array.Int64Builder)
+		b11 := builder.Field(11).(*array.Int64Builder)
+		b12 := builder.Field(12).(*array.Int64Builder)
+		b13 := builder.Field(13).(*array.Int64Builder)
+		b14 := builder.Field(14).(*array.Int64Builder)
+		b15 := builder.Field(15).(*array.Int64Builder)
+		b16 := builder.Field(16).(*array.Int64Builder)
+		b17 := builder.Field(17).(*array.Int64Builder)
+		b18 := builder.Field(18).(*array.Int32Builder)
+		b19 := builder.Field(19).(*array.Float64Builder)
+		b20 := builder.Field(20).(*array.Float64Builder)
+		b21 := builder.Field(21).(*array.Float64Builder)
+		b22 := builder.Field(22).(*array.Float64Builder)
+		b23 := builder.Field(23).(*array.Float64Builder)
+		b24 := builder.Field(24).(*array.Float64Builder)
+		b25 := builder.Field(25).(*array.Float64Builder)
+		b26 := builder.Field(26).(*array.Float64Builder)
+		b27 := builder.Field(27).(*array.Float64Builder)
+		b28 := builder.Field(28).(*array.Float64Builder)
+		b29 := builder.Field(29).(*array.Float64Builder)
+		b30 := builder.Field(30).(*array.Float64Builder)
+		b31 := builder.Field(31).(*array.Float64Builder)
+		b32 := builder.Field(32).(*array.Float64Builder)
+		b33 := builder.Field(33).(*array.Float64Builder)
+
+		for i := 0; i < count; i++ {
+			if i%1024 == 0 && ctx.Err() != nil {
+				return ctx.Err()
+			}
+			sold, shipped := dims.datesForShipment(rng)
+			bill := dims.Customers[rng.Intn(len(dims.Customers))]
+			ship := dims.Customers[rng.Intn(len(dims.Customers))]
+			quantity := rng.Intn(10) + 1
+			listPriceCents := int64(1000 + rng.Intn(100000))
+			salesPriceCents := listPriceCents * int64(80+rng.Intn(21)) / 100
+			wholesaleCents := salesPriceCents * int64(60+rng.Intn(21)) / 100
+
+			extDiscountAmt := (listPriceCents - salesPriceCents) * int64(quantity)
+			extSalesPrice := salesPriceCents * int64(quantity)
+			extWholesaleCost := wholesaleCents * int64(quantity)
+			extListPrice := listPriceCents * int64(quantity)
+			extTax := extSalesPrice * 8 / 100
+			key1 := dims.Times[rng.Intn(len(dims.Times))]
+			key3 := itemSKs[rng.Intn(len(itemSKs))]
+			key12 := webPageSKs[rng.Intn(len(webPageSKs))]
+			key13 := webSiteSKs[rng.Intn(len(webSiteSKs))]
+			key14 := shipModeSKs[rng.Intn(len(shipModeSKs))]
+			key15 := warehouseSKs[rng.Intn(len(warehouseSKs))]
+			key16 := promoSKs[rng.Intn(len(promoSKs))]
+			extShipCost := int64(500 + rng.Intn(2000))
+			netPaid := extSalesPrice
+			netPaidIncTax := netPaid + extTax
+			netPaidIncShip := netPaid + extShipCost
+			netPaidIncShipTax := netPaidIncShip + extTax
+			netProfit := netPaid - extWholesaleCost
+
+			b0.Append(sold)
+			b1.Append(key1)
+			b2.Append(shipped)
+			b3.Append(key3)
+			b4.Append(bill.ID)
+			b5.Append(bill.Demographics)
+			b6.Append(bill.Household)
+			b7.Append(bill.Address)
+			b8.Append(ship.ID)
+			b9.Append(ship.Demographics)
+			b10.Append(ship.Household)
+			b11.Append(ship.Address)
+			b12.Append(key12)
+			b13.Append(key13)
+			b14.Append(key14)
+			b15.Append(key15)
+			b16.Append(key16)
+			b17.Append(startOrder + int64(i))
+			b18.Append(int32(quantity))
+			b19.Append(float64(wholesaleCents) / 100.0)
+			b20.Append(float64(listPriceCents) / 100.0)
+			b21.Append(float64(salesPriceCents) / 100.0)
+			b22.Append(float64(extDiscountAmt) / 100.0)
+			b23.Append(float64(extSalesPrice) / 100.0)
+			b24.Append(float64(extWholesaleCost) / 100.0)
+			b25.Append(float64(extListPrice) / 100.0)
+			b26.Append(float64(extTax) / 100.0)
+			b27.Append(0.0)
+			b28.Append(float64(extShipCost) / 100.0)
+			b29.Append(float64(netPaid) / 100.0)
+			b30.Append(float64(netPaidIncTax) / 100.0)
+			b31.Append(float64(netPaidIncShip) / 100.0)
+			b32.Append(float64(netPaidIncShipTax) / 100.0)
+			b33.Append(float64(netProfit) / 100.0)
+
+			if (i+1)%65536 == 0 {
+				if err := writeBatch(); err != nil {
+					return err
+				}
+			}
 		}
-	}()
-	defer func() {
-		if closeErr := writer.Close(); closeErr != nil && err == nil {
-			err = fmt.Errorf("error closing parquet writer for %s: %w", filename, closeErr)
-		}
-	}()
-	defer builder.Release()
 
-	b0 := builder.Field(0).(*array.Int64Builder)
-	b1 := builder.Field(1).(*array.Int64Builder)
-	b2 := builder.Field(2).(*array.Int64Builder)
-	b3 := builder.Field(3).(*array.Int64Builder)
-	b4 := builder.Field(4).(*array.Int64Builder)
-	b5 := builder.Field(5).(*array.Int64Builder)
-	b6 := builder.Field(6).(*array.Int64Builder)
-	b7 := builder.Field(7).(*array.Int64Builder)
-	b8 := builder.Field(8).(*array.Int64Builder)
-	b9 := builder.Field(9).(*array.Int64Builder)
-	b10 := builder.Field(10).(*array.Int64Builder)
-	b11 := builder.Field(11).(*array.Int64Builder)
-	b12 := builder.Field(12).(*array.Int64Builder)
-	b13 := builder.Field(13).(*array.Int64Builder)
-	b14 := builder.Field(14).(*array.Int64Builder)
-	b15 := builder.Field(15).(*array.Int64Builder)
-	b16 := builder.Field(16).(*array.Int64Builder)
-	b17 := builder.Field(17).(*array.Int64Builder)
-	b18 := builder.Field(18).(*array.Int32Builder)
-	b19 := builder.Field(19).(*array.Float64Builder)
-	b20 := builder.Field(20).(*array.Float64Builder)
-	b21 := builder.Field(21).(*array.Float64Builder)
-	b22 := builder.Field(22).(*array.Float64Builder)
-	b23 := builder.Field(23).(*array.Float64Builder)
-	b24 := builder.Field(24).(*array.Float64Builder)
-	b25 := builder.Field(25).(*array.Float64Builder)
-	b26 := builder.Field(26).(*array.Float64Builder)
-	b27 := builder.Field(27).(*array.Float64Builder)
-	b28 := builder.Field(28).(*array.Float64Builder)
-	b29 := builder.Field(29).(*array.Float64Builder)
-	b30 := builder.Field(30).(*array.Float64Builder)
-	b31 := builder.Field(31).(*array.Float64Builder)
-	b32 := builder.Field(32).(*array.Float64Builder)
-	b33 := builder.Field(33).(*array.Float64Builder)
-
-	for i := 0; i < count; i++ {
-		if i%1024 == 0 && ctx.Err() != nil {
-			return ctx.Err()
-		}
-		sold, shipped := dims.datesForShipment(rng)
-		bill := dims.Customers[rng.Intn(len(dims.Customers))]
-		ship := dims.Customers[rng.Intn(len(dims.Customers))]
-		quantity := rng.Intn(10) + 1
-		listPriceCents := int64(1000 + rng.Intn(100000))
-		salesPriceCents := listPriceCents * int64(80+rng.Intn(21)) / 100
-		wholesaleCents := salesPriceCents * int64(60+rng.Intn(21)) / 100
-
-		extDiscountAmt := (listPriceCents - salesPriceCents) * int64(quantity)
-		extSalesPrice := salesPriceCents * int64(quantity)
-		extWholesaleCost := wholesaleCents * int64(quantity)
-		extListPrice := listPriceCents * int64(quantity)
-		extTax := extSalesPrice * 8 / 100
-		key1 := dims.Times[rng.Intn(len(dims.Times))]
-		key3 := itemSKs[rng.Intn(len(itemSKs))]
-		key12 := webPageSKs[rng.Intn(len(webPageSKs))]
-		key13 := webSiteSKs[rng.Intn(len(webSiteSKs))]
-		key14 := shipModeSKs[rng.Intn(len(shipModeSKs))]
-		key15 := warehouseSKs[rng.Intn(len(warehouseSKs))]
-		key16 := promoSKs[rng.Intn(len(promoSKs))]
-		extShipCost := int64(500 + rng.Intn(2000))
-		netPaid := extSalesPrice
-		netPaidIncTax := netPaid + extTax
-		netPaidIncShip := netPaid + extShipCost
-		netPaidIncShipTax := netPaidIncShip + extTax
-		netProfit := netPaid - extWholesaleCost
-
-		b0.Append(sold)
-		b1.Append(key1)
-		b2.Append(shipped)
-		b3.Append(key3)
-		b4.Append(bill.ID)
-		b5.Append(bill.Demographics)
-		b6.Append(bill.Household)
-		b7.Append(bill.Address)
-		b8.Append(ship.ID)
-		b9.Append(ship.Demographics)
-		b10.Append(ship.Household)
-		b11.Append(ship.Address)
-		b12.Append(key12)
-		b13.Append(key13)
-		b14.Append(key14)
-		b15.Append(key15)
-		b16.Append(key16)
-		b17.Append(startOrder + int64(i))
-		b18.Append(int32(quantity))
-		b19.Append(float64(wholesaleCents) / 100.0)
-		b20.Append(float64(listPriceCents) / 100.0)
-		b21.Append(float64(salesPriceCents) / 100.0)
-		b22.Append(float64(extDiscountAmt) / 100.0)
-		b23.Append(float64(extSalesPrice) / 100.0)
-		b24.Append(float64(extWholesaleCost) / 100.0)
-		b25.Append(float64(extListPrice) / 100.0)
-		b26.Append(float64(extTax) / 100.0)
-		b27.Append(0.0)
-		b28.Append(float64(extShipCost) / 100.0)
-		b29.Append(float64(netPaid) / 100.0)
-		b30.Append(float64(netPaidIncTax) / 100.0)
-		b31.Append(float64(netPaidIncShip) / 100.0)
-		b32.Append(float64(netPaidIncShipTax) / 100.0)
-		b33.Append(float64(netProfit) / 100.0)
-
-		if (i+1)%65536 == 0 {
-			if err = formats.WriteTypedBatch(writer, builder, filename); err != nil {
+		if count%65536 != 0 {
+			if err := writeBatch(); err != nil {
 				return err
 			}
 		}
-	}
-
-	if count%65536 != 0 {
-		if err = formats.WriteTypedBatch(writer, builder, filename); err != nil {
-			return err
-		}
-	}
-	return nil
+		return nil
+	})
 }
 
 // GenerateWebSalesOptimized generates web sales using worker-based file sharding
