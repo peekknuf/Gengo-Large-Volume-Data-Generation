@@ -2,13 +2,11 @@ package benchmark
 
 import (
 	"bytes"
-	"context"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
-	"time"
 )
 
 func TestRoundSchedule(t *testing.T) {
@@ -290,8 +288,7 @@ func TestCanceledLaterRepetitionDoesNotQualify(t *testing.T) {
 		t.Fatal(err)
 	}
 	plan.Scenario.Targets = []string{"direct"}
-	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
-	defer cancel()
+	ctx := cancelWhenClientReady(t)
 	result, err := Run(ctx, plan, "", filepath.Join(t.TempDir(), "result"), &bytes.Buffer{})
 	if err == nil || result == nil || result.Status != "canceled" || result.Capacity["direct"] != 0 || len(result.Steps) != 3 || result.Steps[2].Repetition != 2 || result.Steps[2].Status != "canceled" {
 		t.Fatalf("partial repetition qualified or lost cancellation: %+v, %v", result, err)

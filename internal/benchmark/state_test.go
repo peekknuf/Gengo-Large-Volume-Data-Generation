@@ -2,12 +2,10 @@ package benchmark
 
 import (
 	"bytes"
-	"context"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 )
 
 func TestStatePolicies(t *testing.T) {
@@ -97,9 +95,7 @@ func TestStateLifecycleExecution(t *testing.T) {
 			output := filepath.Join(t.TempDir(), "result")
 			ctx := t.Context()
 			if failure == "cancel" {
-				var cancel context.CancelFunc
-				ctx, cancel = context.WithTimeout(ctx, time.Second)
-				defer cancel()
+				ctx = cancelWhenClientReady(t)
 			}
 			result, err := Run(ctx, plan, "", output, &bytes.Buffer{})
 			if result == nil || (err == nil) != (failure == "") {

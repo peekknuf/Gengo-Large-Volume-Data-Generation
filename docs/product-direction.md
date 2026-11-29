@@ -172,6 +172,12 @@ Concrete abstractions are introduced alongside working implementations.
 - [ ] Linux and race-check results verified.
 - [ ] Shared worker and memory budgets for larger dataset generation.
 
+The 29 November CI run passed Windows checks and Linux build, vet, and ordinary
+tests, but failed three benchmark cancellation tests under the Linux race
+detector. Cancellation fixtures now signal when the intended phase starts before
+the parent cancels, rather than timing cancellation from experiment startup.
+Linux race verification remains open until the corrected tests pass in CI.
+
 ### First PostgreSQL increment
 
 - [x] Shared product direction recorded in this document.

@@ -39,7 +39,7 @@ func init() {
 			os.Exit(2)
 		}
 		if (failure == "cancel" && event == "warmup") || (failure == "cancel-measurement" && event == "measurement") {
-			time.Sleep(time.Minute)
+			waitForClientCancellation()
 		}
 	}
 	if strings.Contains(arguments, "--version") {
@@ -134,7 +134,7 @@ func init() {
 		os.Exit(2)
 	}
 	if mode == "repeat-cancel" && strings.Contains(arguments, "rep-2-") {
-		time.Sleep(time.Minute)
+		waitForClientCancellation()
 	}
 	if mode == "state" || mode == "managed" {
 		if strings.Contains(arguments, "--log-prefix=") {
@@ -186,6 +186,45 @@ func init() {
 		fmt.Print(measurementSummary)
 	}
 	os.Exit(0)
+}
+
+func waitForClientCancellation() {
+	if err := os.WriteFile(os.Getenv("GENGO_CANCEL_READY"), nil, 0600); err != nil {
+		os.Exit(2)
+	}
+	time.Sleep(time.Minute)
+}
+
+func cancelWhenClientReady(t *testing.T) context.Context {
+	t.Helper()
+	ready := filepath.Join(t.TempDir(), "cancel-ready")
+	t.Setenv("GENGO_CANCEL_READY", ready)
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(10 * time.Millisecond)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				if _, err := os.Stat(ready); err == nil {
+					cancel()
+					return
+				}
+			}
+		}
+	}()
+	t.Cleanup(func() {
+		cancel()
+		<-done
+		if _, err := os.Stat(ready); err != nil {
+			t.Errorf("client did not reach cancellation phase: %v", err)
+		}
+	})
+	return ctx
 }
 
 func installClientHelpers(t *testing.T) string {

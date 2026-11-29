@@ -2,12 +2,10 @@ package benchmark
 
 import (
 	"bytes"
-	"context"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 )
 
 func balanceScenario(t *testing.T, fields string) Plan {
@@ -54,9 +52,7 @@ func TestManagedLifecycleAndComparisons(t *testing.T) {
 			t.Setenv("GENGO_STATE_FAIL", failure)
 			ctx := t.Context()
 			if strings.HasPrefix(failure, "cancel") {
-				var cancel context.CancelFunc
-				ctx, cancel = context.WithTimeout(ctx, 2*time.Second)
-				defer cancel()
+				ctx = cancelWhenClientReady(t)
 			}
 			output := filepath.Join(t.TempDir(), "result")
 			result, err := Run(ctx, plan, "", output, &bytes.Buffer{})
