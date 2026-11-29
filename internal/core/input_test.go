@@ -60,3 +60,26 @@ func TestInputRejectsUnrepresentableRows(t *testing.T) {
 		}
 	}
 }
+
+func TestResolveRowPlanSizingBoundaries(t *testing.T) {
+	for _, tc := range []struct {
+		model string
+		size  float64
+		want  any
+	}{
+		{"ecommerce", math.SmallestNonzeroFloat64, ECommerceRowCounts{Customers: 1, CustomerAddresses: 2, Suppliers: 1, Products: 25, OrderHeaders: 1, OrderItems: 1, ProductCategories: 10}},
+		{"ecommerce", 1e-12, ECommerceRowCounts{Customers: 1, CustomerAddresses: 2, Suppliers: 1, Products: 25, OrderHeaders: 1, OrderItems: 1, ProductCategories: 10}},
+		{"ecommerce", 0.00001, ECommerceRowCounts{Customers: 3, CustomerAddresses: 5, Suppliers: 1, Products: 25, OrderHeaders: 30, OrderItems: 165, ProductCategories: 10}},
+		{"financial", math.SmallestNonzeroFloat64, FinancialRowCounts{Companies: 1, Exchanges: 5, DailyStockPrices: 1}},
+		{"financial", 1e-12, FinancialRowCounts{Companies: 1, Exchanges: 5, DailyStockPrices: 1}},
+		{"financial", 0.00001, FinancialRowCounts{Companies: 1, Exchanges: 5, DailyStockPrices: 77}},
+	} {
+		_, rows, _, err := ResolveRowPlan(tc.model, tc.size, "csv")
+		if err != nil {
+			t.Fatalf("%s size %g: %v", tc.model, tc.size, err)
+		}
+		if !reflect.DeepEqual(rows, tc.want) {
+			t.Errorf("%s size %g: got %#v, want %#v", tc.model, tc.size, rows, tc.want)
+		}
+	}
+}

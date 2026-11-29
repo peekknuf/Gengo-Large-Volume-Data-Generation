@@ -126,15 +126,6 @@ func CalculateECommerceRowCounts(targetGB float64) (ECommerceRowCounts, error) {
 	numSuppliers := int(math.Max(1.0, math.Round(float64(numCustomers)/100.0)))
 	numProducts := int(math.Max(1.0, math.Round(float64(numSuppliers)*DefaultProductsPerSupplierRatio)))
 
-	if numOrderItems == 0 && targetGB > 0 {
-		numOrderItems = 1
-		numOrderHeaders = 1
-		numCustomers = 1
-		numCustomerAddresses = 1
-		numProducts = 1
-		numSuppliers = 1
-	}
-
 	counts := ECommerceRowCounts{
 		Customers:         numCustomers,
 		CustomerAddresses: numCustomerAddresses,
@@ -166,13 +157,6 @@ func CalculateFinancialRowCounts(targetGB float64) (FinancialRowCounts, error) {
 
 	numCompanies := int(math.Max(1.0, math.Round(float64(numPrices)/(AvgTradingDaysPerYear*NumYearsOfData))))
 	numExchanges := 5
-
-	if numCompanies == 0 && numPrices > 0 {
-		numCompanies = 1
-	} else if numCompanies == 0 && numPrices == 0 {
-		numCompanies = 1
-		numPrices = AvgTradingDaysPerYear * NumYearsOfData
-	}
 
 	counts := FinancialRowCounts{
 		Companies:        numCompanies,

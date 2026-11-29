@@ -49,7 +49,8 @@ not requested for this refactoring baseline.
 | 8 | One canonical generation entry point | Committed as `5221c35`; live hook passed |
 | 9 | Canonical buffered CSV resource lifetime | Committed as `6e6f9fd`; live hook passed |
 | 10 | Pure row planning with CLI-owned prompt/display | Committed as `05c1b2e`; live hook passed |
-| 11 | Price invariants through the production writer; delete test-only generator | Independently reviewed; targeted tests passed; live hook pending |
+| 11 | Price invariants through the production writer; delete test-only generator | Committed as `45588e2`; live hook passed |
+| 12 | Remove unreachable sizing repairs | Independently reviewed; baseline and targeted tests passed; live hook pending |
 
 ## Prioritized task pool
 
@@ -69,8 +70,9 @@ not requested for this refactoring baseline.
 | 12 | Resolved scenario state or runner replacement | Changes defaults, checkpoints, continuation, reset placement, and fresh-context cleanup | Pending architecture confirmation |
 | 13 | Standalone simulation input contract | Core guards current callers. Medical direct calls retain existing unchecked negative/empty-dimension behavior | Pending a separate API-contract decision; no new behavior introduced |
 | 14 | Pure generation input boundary | Terminal interaction moved to CLI; shared raw-input rules and pure planning remain in core | Complete, `05c1b2e` |
-| 15 | Test-only financial generation path | One test caller can inspect production CSV rows instead of maintaining an in-memory traversal | Batch 11 in review |
-| 16 | Unreachable sizing fallbacks | Trace minimum-positive-budget behavior and integer bounds before removing legacy branches | Investigating after batch 11 |
+| 15 | Test-only financial generation path | Price invariants now inspect production CSV rows; unused traversal removed | Complete, `45588e2` |
+| 16 | Unreachable sizing fallbacks | Exact plans pinned for subnormal, tiny, and ordinary budgets; clamps already own minimums | Batch 12 in review |
+| 17 | Typed Parquet resource lifetime | Five callers repeat release, writer close, and conditional file close; preserve writer/error policy | Design pending after batch 12 |
 
 No new runner framework, status transition framework, generic validation modes,
 or format unification is approved by this inventory. New abstractions need a
@@ -384,3 +386,31 @@ Independent gpt-6-astra review found no findings, confirmed the sole caller and
 unchanged production logic, and reran price, both-format contracts,
 reproducibility, and file-boundary continuity tests. No changed comments or
 comment findings remain. The tracked live hook is the final commit gate.
+
+Batch 11 committed as `45588e2` after the live hook passed. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-verify-476843807/summary.json`.
+Direct database and managed-write verification passed, cleanup returns zero
+schemas, and the private binary is absent.
+
+## Batch 12: unreachable sizing repairs
+
+Ecommerce order items, financial prices, and financial companies already use
+minimum-one clamps before their zero-count repair branches. NaN/overflow return
+before integer conversion. Remove only the unreachable repairs, preserving all
+arithmetic and diagnostics. No new API or caller choreography replaces them.
+See [sizing decision](adr-012-sizing-minimums.md).
+
+Literal planning fixtures passed before deletion for the smallest positive float,
+a tiny budget, and an ordinary budget. They preserve the actual minimum plans,
+including ecommerce's two addresses and 25 products rather than the dead repair's
+all-one plan. Core and architecture tests pass afterward. Evidence is
+`C:/Users/peekk/AppData/Local/Temp/gengo-sizing-deletion-77ec7387eb6e435a891cb6134a975d18`.
+Independent gpt-6-astra review confirmed the branches are unreachable on 32-bit
+and 64-bit Go by numeric reasoning, traced the direct profiler calculator caller
+as well as planning, and reran core/architecture tests. No findings or changed
+code comments remain. Cross-architecture execution was not performed. The live
+hook remains the final commit gate.
+
+The residual source scan recommends typed-Parquet resource ownership next.
+It retains distinct generic/typed writer policies, row encoders, phase execution,
+and utils placement. Larger contracts remain in the pending task pool.
