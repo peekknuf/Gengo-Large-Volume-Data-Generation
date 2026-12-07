@@ -172,10 +172,10 @@ func validateComparableResult(result *Result) error {
 	custom := result.Scenario.Workload == "custom-sql"
 	if custom {
 		hash, err := hex.DecodeString(result.WorkloadSHA256)
-		if err != nil || len(hash) != sha256.Size || result.WorkloadSHA256 != strings.ToLower(result.WorkloadSHA256) || result.Scenario.SQLFile == "" {
-			return fmt.Errorf("custom SQL result requires sql_file and a valid workload SHA-256 identity")
+		if err != nil || len(hash) != sha256.Size || result.WorkloadSHA256 != strings.ToLower(result.WorkloadSHA256) || (result.Scenario.SQLFile == "" && len(result.Scenario.SQLMix) == 0) {
+			return fmt.Errorf("custom SQL result requires sql_file or sql_mix and a valid workload SHA-256 identity")
 		}
-	} else if result.WorkloadSHA256 != "" || result.Scenario.SQLFile != "" {
+	} else if result.WorkloadSHA256 != "" || result.Scenario.SQLFile != "" || len(result.Scenario.SQLMix) != 0 {
 		return fmt.Errorf("built-in result contains custom SQL metadata")
 	}
 	if (result.Status != "completed" && result.Status != "failed") || result.StartedAt.IsZero() || result.FinishedAt == nil || result.FinishedAt.Before(result.StartedAt) || result.PgbenchVersion == "" {

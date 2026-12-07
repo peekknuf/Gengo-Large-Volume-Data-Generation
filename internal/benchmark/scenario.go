@@ -27,35 +27,42 @@ type Thresholds struct {
 }
 
 type Scenario struct {
-	Profile           string     `yaml:"profile,omitempty" json:"profile,omitempty"`
-	ProfileVersion    int        `yaml:"-" json:"profile_version,omitempty"`
-	Version           int        `yaml:"version" json:"version"`
-	Name              string     `yaml:"name" json:"name"`
-	Dataset           string     `yaml:"dataset" json:"dataset"`
-	Schema            string     `yaml:"schema" json:"schema"`
-	Targets           []string   `yaml:"targets" json:"targets"`
-	Workload          string     `yaml:"workload" json:"workload"`
-	SQLFile           string     `yaml:"sql_file,omitempty" json:"sql_file,omitempty"`
-	AccessMode        string     `yaml:"access_mode,omitempty" json:"access_mode,omitempty"`
-	StatePolicy       string     `yaml:"state_policy,omitempty" json:"state_policy,omitempty"`
-	SetupFile         string     `yaml:"setup_file,omitempty" json:"setup_file,omitempty"`
-	ResetFile         string     `yaml:"reset_file,omitempty" json:"reset_file,omitempty"`
-	Seed              *uint64    `yaml:"seed" json:"seed"`
-	Protocol          string     `yaml:"protocol" json:"protocol"`
-	ConnectionMode    string     `yaml:"connection_mode,omitempty" json:"connection_mode,omitempty"`
-	Concurrency       []int      `yaml:"concurrency" json:"concurrency"`
-	Clients           int        `yaml:"clients,omitempty" json:"clients,omitempty"`
-	ArrivalRates      []float64  `yaml:"arrival_rates,omitempty" json:"arrival_rates,omitempty"`
-	LatencyLimit      string     `yaml:"latency_limit,omitempty" json:"latency_limit,omitempty"`
-	Warmup            string     `yaml:"warmup" json:"warmup"`
-	Duration          string     `yaml:"duration" json:"duration"`
-	Thresholds        Thresholds `yaml:"thresholds" json:"thresholds"`
-	Repetitions       *int       `yaml:"repetitions,omitempty" json:"repetitions,omitempty"`
-	TargetOrder       string     `yaml:"target_order,omitempty" json:"target_order,omitempty"`
-	MinPassRate       *float64   `yaml:"min_pass_rate,omitempty" json:"min_pass_rate,omitempty"`
-	SupabaseMetrics   string     `yaml:"supabase_metrics,omitempty" json:"supabase_metrics,omitempty"`
-	PostgresTelemetry string     `yaml:"postgres_telemetry,omitempty" json:"postgres_telemetry,omitempty"`
-	HotSubset         *HotSubset `yaml:"hot_subset,omitempty" json:"hot_subset,omitempty"`
+	Profile           string        `yaml:"profile,omitempty" json:"profile,omitempty"`
+	ProfileVersion    int           `yaml:"-" json:"profile_version,omitempty"`
+	Version           int           `yaml:"version" json:"version"`
+	Name              string        `yaml:"name" json:"name"`
+	Dataset           string        `yaml:"dataset" json:"dataset"`
+	Schema            string        `yaml:"schema" json:"schema"`
+	Targets           []string      `yaml:"targets" json:"targets"`
+	Workload          string        `yaml:"workload" json:"workload"`
+	SQLFile           string        `yaml:"sql_file,omitempty" json:"sql_file,omitempty"`
+	SQLMix            []SQLMixEntry `yaml:"sql_mix,omitempty" json:"sql_mix,omitempty"`
+	AccessMode        string        `yaml:"access_mode,omitempty" json:"access_mode,omitempty"`
+	StatePolicy       string        `yaml:"state_policy,omitempty" json:"state_policy,omitempty"`
+	SetupFile         string        `yaml:"setup_file,omitempty" json:"setup_file,omitempty"`
+	ResetFile         string        `yaml:"reset_file,omitempty" json:"reset_file,omitempty"`
+	Seed              *uint64       `yaml:"seed" json:"seed"`
+	Protocol          string        `yaml:"protocol" json:"protocol"`
+	ConnectionMode    string        `yaml:"connection_mode,omitempty" json:"connection_mode,omitempty"`
+	Concurrency       []int         `yaml:"concurrency" json:"concurrency"`
+	Clients           int           `yaml:"clients,omitempty" json:"clients,omitempty"`
+	ArrivalRates      []float64     `yaml:"arrival_rates,omitempty" json:"arrival_rates,omitempty"`
+	LatencyLimit      string        `yaml:"latency_limit,omitempty" json:"latency_limit,omitempty"`
+	Warmup            string        `yaml:"warmup" json:"warmup"`
+	Duration          string        `yaml:"duration" json:"duration"`
+	Thresholds        Thresholds    `yaml:"thresholds" json:"thresholds"`
+	Repetitions       *int          `yaml:"repetitions,omitempty" json:"repetitions,omitempty"`
+	TargetOrder       string        `yaml:"target_order,omitempty" json:"target_order,omitempty"`
+	MinPassRate       *float64      `yaml:"min_pass_rate,omitempty" json:"min_pass_rate,omitempty"`
+	SupabaseMetrics   string        `yaml:"supabase_metrics,omitempty" json:"supabase_metrics,omitempty"`
+	PostgresTelemetry string        `yaml:"postgres_telemetry,omitempty" json:"postgres_telemetry,omitempty"`
+	HotSubset         *HotSubset    `yaml:"hot_subset,omitempty" json:"hot_subset,omitempty"`
+}
+
+// SQLMixEntry is one weighted action in a custom SQL mix.
+type SQLMixEntry struct {
+	File   string  `yaml:"file" json:"file"`
+	Weight float64 `yaml:"weight" json:"weight"`
 }
 
 // HotSubset biases a fraction of lookup iterations toward the lowest customer keys.
@@ -149,20 +156,24 @@ func LoadScenario(path string) (Plan, error) {
 		}
 	}
 	if scenario.Workload == "custom-sql" {
-		if scenario.SQLFile == "" {
-			return Plan{}, fmt.Errorf("custom-sql requires sql_file")
+		if (scenario.SQLFile == "") == (len(scenario.SQLMix) == 0) {
+			return Plan{}, fmt.Errorf("custom-sql requires exactly one of sql_file or sql_mix")
 		}
-		var contents string
-		scenario.SQLFile, contents, err = loadSQLFile(path, scenario.SQLFile)
-		if err != nil {
+		if scenario.SQLFile != "" {
+			var contents string
+			scenario.SQLFile, contents, err = loadSQLFile(path, scenario.SQLFile)
+			if err != nil {
+				return Plan{}, err
+			}
+			sql = "BEGIN READ ONLY;\n" + contents + "\nCOMMIT;\n"
+			if scenario.AccessMode == "read-write" {
+				sql = "BEGIN READ WRITE;\n" + contents + "\nCOMMIT;\n"
+			}
+		} else if sql, err = loadSQLMix(path, &scenario); err != nil {
 			return Plan{}, err
 		}
-		sql = "BEGIN READ ONLY;\n" + contents + "\nCOMMIT;\n"
-		if scenario.AccessMode == "read-write" {
-			sql = "BEGIN READ WRITE;\n" + contents + "\nCOMMIT;\n"
-		}
-	} else if scenario.SQLFile != "" {
-		return Plan{}, fmt.Errorf("sql_file is only supported for custom-sql")
+	} else if scenario.SQLFile != "" || len(scenario.SQLMix) != 0 {
+		return Plan{}, fmt.Errorf("sql_file and sql_mix are only supported for custom-sql")
 	}
 	if scenario.Seed == nil || *scenario.Seed > math.MaxInt64 {
 		return Plan{}, fmt.Errorf("seed must be explicitly set between 0 and 9223372036854775807")
@@ -234,6 +245,66 @@ func LoadScenario(path string) (Plan, error) {
 		plan.managed = &scripts
 	}
 	return plan, nil
+}
+
+// loadSQLMix builds one pgbench script that selects a weighted action per iteration.
+func loadSQLMix(scenarioPath string, scenario *Scenario) (string, error) {
+	if len(scenario.SQLMix) < 2 || len(scenario.SQLMix) > 16 {
+		return "", fmt.Errorf("sql_mix requires 2 to 16 weighted SQL files")
+	}
+	contents := make([]string, len(scenario.SQLMix))
+	seen := map[string]bool{}
+	total := 0.0
+	for index := range scenario.SQLMix {
+		entry := &scenario.SQLMix[index]
+		if !finite(entry.Weight) || entry.Weight <= 0 {
+			return "", fmt.Errorf("sql_mix weights must be finite and greater than zero")
+		}
+		absolute, text, err := loadSQLFile(scenarioPath, entry.File)
+		if err != nil {
+			return "", err
+		}
+		if seen[absolute] {
+			return "", fmt.Errorf("sql_mix contains the same SQL file more than once")
+		}
+		seen[absolute] = true
+		entry.File, contents[index] = absolute, text
+		total += entry.Weight
+	}
+	const basis = 1_000_000
+	for _, entry := range scenario.SQLMix {
+		if entry.Weight/total*basis < 1 {
+			return "", fmt.Errorf("sql_mix weight for %s is too small to select", entry.File)
+		}
+	}
+	begin := "BEGIN READ ONLY;"
+	if scenario.AccessMode == "read-write" {
+		begin = "BEGIN READ WRITE;"
+	}
+	var script strings.Builder
+	fmt.Fprintf(&script, "\\set mix_roll random(1, %d)\n", basis)
+	cumulative := 0.0
+	threshold := 0
+	for index, entry := range scenario.SQLMix {
+		cumulative += entry.Weight
+		if index == len(scenario.SQLMix)-1 {
+			script.WriteString("\\else\n")
+		} else {
+			next := int(cumulative/total*basis + 0.5)
+			if next <= threshold {
+				return "", fmt.Errorf("sql_mix weight for %s is too small to select", entry.File)
+			}
+			threshold = next
+			if index == 0 {
+				fmt.Fprintf(&script, "\\if :mix_roll <= %d\n", threshold)
+			} else {
+				fmt.Fprintf(&script, "\\elif :mix_roll <= %d\n", threshold)
+			}
+		}
+		script.WriteString(begin + "\n" + contents[index] + "\nCOMMIT;\n")
+	}
+	script.WriteString("\\endif\n")
+	return script.String(), nil
 }
 
 func loadSQLFile(scenarioPath, sqlPath string) (string, string, error) {

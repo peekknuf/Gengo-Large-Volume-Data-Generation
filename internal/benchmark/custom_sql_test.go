@@ -100,3 +100,75 @@ func TestCustomSQLInvalidFiles(t *testing.T) {
 		}
 	}
 }
+
+func customMixScenario(t *testing.T, mix string, files map[string]string) string {
+	t.Helper()
+	contents := strings.ReplaceAll(validScenario, "workload: customer-lookup", "workload: custom-sql\nsql_mix:\n"+mix)
+	contents = strings.ReplaceAll(contents, "dataset: dataset\n", "")
+	contents = strings.ReplaceAll(contents, "schema: gengo_test\n", "")
+	path := scenarioFixture(t, contents)
+	for name, sql := range files {
+		if err := os.WriteFile(filepath.Join(filepath.Dir(path), name), []byte(sql), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return path
+}
+
+func TestCustomSQLMix(t *testing.T) {
+	files := map[string]string{"first.sql": "SELECT 1;", "second.sql": "SELECT 2;"}
+	mix := "  - file: first.sql\n    weight: 3\n  - file: second.sql\n    weight: 1\n"
+	plan, err := LoadScenario(customMixScenario(t, mix, files))
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := "\\set mix_roll random(1, 1000000)\n\\if :mix_roll <= 750000\nBEGIN READ ONLY;\nSELECT 1;\nCOMMIT;\n\\else\nBEGIN READ ONLY;\nSELECT 2;\nCOMMIT;\n\\endif\n"
+	if plan.SQL != expected {
+		t.Fatalf("unexpected mixed script:\n%s", plan.SQL)
+	}
+	if !filepath.IsAbs(plan.Scenario.SQLMix[0].File) || !filepath.IsAbs(plan.Scenario.SQLMix[1].File) {
+		t.Fatalf("mix paths were not resolved: %+v", plan.Scenario.SQLMix)
+	}
+}
+
+func TestCustomSQLMixReadWrite(t *testing.T) {
+	files := map[string]string{"first.sql": "UPDATE t SET x = 1;", "second.sql": "UPDATE t SET x = 2;"}
+	mix := "  - file: first.sql\n    weight: 1\n  - file: second.sql\n    weight: 1\n"
+	contents := strings.Replace(validScenario, "workload: customer-lookup", "workload: custom-sql\naccess_mode: read-write\nstate_policy: reuse\nsql_mix:\n"+mix, 1)
+	contents = strings.ReplaceAll(contents, "dataset: dataset\n", "")
+	contents = strings.ReplaceAll(contents, "schema: gengo_test\n", "")
+	path := scenarioFixture(t, contents)
+	for name, sql := range files {
+		if err := os.WriteFile(filepath.Join(filepath.Dir(path), name), []byte(sql), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	plan, err := LoadScenario(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(plan.SQL, "BEGIN READ WRITE;") != 2 || strings.Contains(plan.SQL, "BEGIN READ ONLY;") {
+		t.Fatalf("unexpected access mode in mixed script:\n%s", plan.SQL)
+	}
+}
+
+func TestCustomSQLMixRejectsInvalidInputs(t *testing.T) {
+	files := map[string]string{"first.sql": "SELECT 1;", "second.sql": "SELECT 2;"}
+	for _, testCase := range []struct{ name, mix string }{
+		{"single", "  - file: first.sql\n    weight: 1\n"},
+		{"zero_weight", "  - file: first.sql\n    weight: 0\n  - file: second.sql\n    weight: 1\n"},
+		{"negative_weight", "  - file: first.sql\n    weight: -1\n  - file: second.sql\n    weight: 1\n"},
+		{"duplicate", "  - file: first.sql\n    weight: 1\n  - file: first.sql\n    weight: 1\n"},
+		{"tiny_weight", "  - file: first.sql\n    weight: 1\n  - file: second.sql\n    weight: 0.0000001\n"},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			if _, err := LoadScenario(customMixScenario(t, testCase.mix, files)); err == nil {
+				t.Fatal("accepted invalid SQL mix")
+			}
+		})
+	}
+	builtIn := strings.Replace(validScenario, "thresholds:", "sql_mix:\n  - file: first.sql\n    weight: 1\n  - file: second.sql\n    weight: 1\nthresholds:", 1)
+	if _, err := LoadScenario(scenarioFixture(t, builtIn)); err == nil {
+		t.Fatal("accepted sql_mix for a built-in workload")
+	}
+}

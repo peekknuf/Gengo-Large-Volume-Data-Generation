@@ -35,6 +35,26 @@ version only; it does not validate customer ranges, application tables, or
 application data identity. Without a dataset, operators must verify equivalent
 starting data themselves.
 
+## Weighted SQL mixes
+
+Instead of one `sql_file`, a custom workload can mix 2 to 16 weighted actions:
+
+```yaml
+workload: custom-sql
+sql_mix:
+  - file: point-lookup.sql
+    weight: 7
+  - file: range-scan.sql
+    weight: 3
+```
+
+Weights are positive relative shares and need not sum to 100. Each iteration
+draws one action, wraps it in its own read-only (or read-write) transaction, and
+executes it. Every action file is snapshotted when the scenario loads. The
+generated `workload.sql` records the exact selection thresholds, so its SHA-256
+covers the mix. Weights too small to reach one part per million, duplicate files,
+and combining `sql_file` with `sql_mix` are rejected.
+
 ## Saved workload identity
 
 SQL files must be nonempty regular files of at most 1 MiB without NUL bytes.
