@@ -181,6 +181,27 @@ successful iterations. Raw logs remain for inspection. These analysis limits do
 not bound disk use during execution. Use short scenarios until streaming budgets
 and log-management controls are implemented.
 
+## Realistic mixed workloads
+
+Point lookups on a cached dataset are latency-bound: they measure round trips and
+connections, not server capacity. Use [weighted SQL mixes](custom-sql.md) with a
+larger dataset when you need CPU, memory, disk, or WAL to move:
+
+- `examples/postgres/mixed.yaml` mixes customer lookups with a category-revenue
+  aggregation. The aggregation returns millions of tuples per execution, so
+  per-client throughput drops sharply while server work rises.
+- Add a write action with `access_mode: read-write` and explicit setup/reset
+  scripts to generate WAL and dirty pages.
+- Force external sorts with `SET LOCAL work_mem = '64kB'` inside an action to
+  observe temporary-file writes.
+- Set `jobs` above one so connection setup does not consume the measurement
+  window at high client counts.
+
+Read the `postgres-telemetry.jsonl` deltas beside the TPS and p95 values. A flat
+memory/disk/network chart with flat `blks_read`, `temp_bytes`, and `wal_bytes` is
+evidence that the workload stayed in cache and did little server work, not that
+the database is idle.
+
 ## Server-side telemetry
 
 By default (`postgres_telemetry: auto`), each warm-up and measurement phase is

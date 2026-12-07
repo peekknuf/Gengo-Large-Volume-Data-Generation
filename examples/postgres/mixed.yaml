@@ -1,0 +1,18 @@
+version: 1
+name: ecommerce-mixed
+profile: quick
+dataset: ../../data/ecommerce
+schema: gengo
+targets: [direct, shared, dedicated]
+workload: custom-sql
+sql_mix:
+  - file: mixed-lookup.sql
+    weight: 8
+  - file: mixed-aggregate.sql
+    weight: 2
+seed: 42
+protocol: simple
+thresholds:
+  max_p95_ms: 2000
+  max_error_rate: 0
+  min_tps: 1
