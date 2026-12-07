@@ -190,11 +190,13 @@ so they never overlap measured traffic. Samples are saved to
 
 - `pg_stat_activity` grouped by state, wait event type, and wait event.
 - `pg_stat_database` counters for the current database, with start-to-end deltas.
+- `pg_stat_wal` WAL records, bytes, full-page images, and buffer-full counts,
+  with start-to-end deltas.
 - `pg_stat_statements` totals for statements whose text mentions the scenario
   schema, when that extension is installed.
 
-Counters are database-wide and include other sessions on the same database; they
-do not isolate this benchmark's queries. Set `postgres_telemetry: off` to skip
+Database counters are database-wide and WAL counters are cluster-wide; both
+include other sessions, so they do not isolate this benchmark's queries. Set `postgres_telemetry: off` to skip
 collection. A collection failure never fails the experiment; `result.json`
 records whether server telemetry was available, partial, or unavailable.
 

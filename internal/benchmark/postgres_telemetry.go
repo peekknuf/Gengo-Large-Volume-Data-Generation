@@ -58,6 +58,14 @@ type StatementCounters struct {
 	Statements      int64   `json:"statements"`
 }
 
+// WalCounters are cluster-wide write-ahead-log counters from pg_stat_wal.
+type WalCounters struct {
+	WalRecords     int64 `json:"wal_records"`
+	WalFPI         int64 `json:"wal_fpi"`
+	WalBytes       int64 `json:"wal_bytes"`
+	WalBuffersFull int64 `json:"wal_buffers_full"`
+}
+
 type PostgresSample struct {
 	At              time.Time          `json:"at"`
 	Round           int                `json:"round,omitempty"`
@@ -70,8 +78,10 @@ type PostgresSample struct {
 	Activity        []ActivityCount    `json:"activity,omitempty"`
 	Database        *DatabaseCounters  `json:"database,omitempty"`
 	Statements      *StatementCounters `json:"statements,omitempty"`
+	Wal             *WalCounters       `json:"wal,omitempty"`
 	DatabaseDelta   *DatabaseCounters  `json:"database_delta,omitempty"`
 	StatementsDelta *StatementCounters `json:"statements_delta,omitempty"`
+	WalDelta        *WalCounters       `json:"wal_delta,omitempty"`
 	CounterReset    bool               `json:"counter_reset,omitempty"`
 	Error           string             `json:"error,omitempty"`
 }
@@ -142,7 +152,10 @@ func (collector *postgresTelemetryCollector) query(schema string) string {
 			SELECT xact_commit, xact_rollback, blks_read, blks_hit, tup_returned, tup_fetched,
 			       tup_inserted, tup_updated, tup_deleted, conflicts, temp_files, temp_bytes, deadlocks
 			FROM pg_stat_database
-			WHERE datname = current_database()) d)` + statementBlock + `);`
+			WHERE datname = current_database()) d),
+		'wal', (SELECT row_to_json(w) FROM (
+			SELECT wal_records, wal_fpi, wal_bytes::bigint AS wal_bytes, wal_buffers_full
+			FROM pg_stat_wal) w)` + statementBlock + `);`
 }
 
 func (collector *postgresTelemetryCollector) start(ctx context.Context, client *postgres.Client, sample PostgresSample, phase string) {
@@ -175,12 +188,13 @@ func (collector *postgresTelemetryCollector) record(ctx context.Context, client 
 			Activity   []ActivityCount    `json:"activity"`
 			Database   *DatabaseCounters  `json:"database"`
 			Statements *StatementCounters `json:"statements"`
+			Wal        *WalCounters       `json:"wal"`
 		}
 		if decodeErr := json.Unmarshal(bytes.TrimSpace(stdout.Bytes()), &decoded); decodeErr != nil {
 			sample.Error = "PostgreSQL statistics output is not valid JSON"
 			collector.summary.Errors++
 		} else {
-			sample.Activity, sample.Database, sample.Statements = decoded.Activity, decoded.Database, decoded.Statements
+			sample.Activity, sample.Database, sample.Statements, sample.Wal = decoded.Activity, decoded.Database, decoded.Statements, decoded.Wal
 		}
 	}
 	key := strings.TrimSuffix(strings.TrimSuffix(sample.Phase, "-start"), "-end")
@@ -193,6 +207,11 @@ func (collector *postgresTelemetryCollector) record(ctx context.Context, client 
 			if first.Statements != nil && sample.Statements != nil {
 				delta, reset := subtractCounters(*first.Statements, *sample.Statements)
 				sample.StatementsDelta = &delta
+				sample.CounterReset = sample.CounterReset || reset
+			}
+			if first.Wal != nil && sample.Wal != nil {
+				delta, reset := subtractCounters(*first.Wal, *sample.Wal)
+				sample.WalDelta = &delta
 				sample.CounterReset = sample.CounterReset || reset
 			}
 		}

@@ -25,6 +25,10 @@ func TestSubtractCounters(t *testing.T) {
 	if statementReset || statementDelta.Calls != 2 || statementDelta.TotalExecTimeMS != 5 {
 		t.Fatalf("unexpected statement delta: %+v, reset=%t", statementDelta, statementReset)
 	}
+	walDelta, walReset := subtractCounters(WalCounters{WalRecords: 2, WalBytes: 512}, WalCounters{WalRecords: 5, WalBytes: 2048})
+	if walReset || walDelta.WalRecords != 3 || walDelta.WalBytes != 1536 {
+		t.Fatalf("unexpected WAL delta: %+v, reset=%t", walDelta, walReset)
+	}
 }
 
 func TestPostgresTelemetrySamplesPhases(t *testing.T) {
@@ -55,7 +59,7 @@ func TestPostgresTelemetrySamplesPhases(t *testing.T) {
 	if err := json.Unmarshal([]byte(lines[1]), &end); err != nil {
 		t.Fatal(err)
 	}
-	if end.Phase != "warmup-end" || end.DatabaseDelta == nil || end.StatementsDelta == nil || len(end.Activity) == 0 {
+	if end.Phase != "warmup-end" || end.DatabaseDelta == nil || end.StatementsDelta == nil || end.WalDelta == nil || len(end.Activity) == 0 {
 		t.Fatalf("unexpected end sample: %+v", end)
 	}
 }

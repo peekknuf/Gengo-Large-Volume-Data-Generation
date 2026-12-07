@@ -47,7 +47,7 @@ func init() {
 		os.Exit(0)
 	}
 	if strings.Contains(arguments, "json_build_object") {
-		fmt.Println(`{"activity":[{"state":"active","wait_event_type":"Client","wait_event":"ClientRead","connections":2}],"database":{"xact_commit":10,"xact_rollback":0,"blks_read":1,"blks_hit":100,"tup_returned":20,"tup_fetched":10,"tup_inserted":0,"tup_updated":0,"tup_deleted":0,"conflicts":0,"temp_files":0,"temp_bytes":0,"deadlocks":0},"statements":{"calls":4,"total_exec_time_ms":12.5,"rows":4,"statements":1}}`)
+		fmt.Println(`{"activity":[{"state":"active","wait_event_type":"Client","wait_event":"ClientRead","connections":2}],"database":{"xact_commit":10,"xact_rollback":0,"blks_read":1,"blks_hit":100,"tup_returned":20,"tup_fetched":10,"tup_inserted":0,"tup_updated":0,"tup_deleted":0,"conflicts":0,"temp_files":0,"temp_bytes":0,"deadlocks":0},"statements":{"calls":4,"total_exec_time_ms":12.5,"rows":4,"statements":1},"wal":{"wal_records":5,"wal_fpi":0,"wal_bytes":2048,"wal_buffers_full":0}}`)
 		os.Exit(0)
 	}
 	if strings.Contains(arguments, "--version") {
