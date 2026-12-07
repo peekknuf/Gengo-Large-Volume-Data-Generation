@@ -111,6 +111,9 @@ func init() {
 	if mode != "custom" && mode != "state" && mode != "arrival" && mode != "connection" {
 		requiredArgs = append(requiredArgs, "--define=customer_count=3")
 	}
+	if expected := os.Getenv("GENGO_EXPECT_JOBS"); expected != "" {
+		requiredArgs = append(requiredArgs, "--jobs="+expected)
+	}
 	burstClients := 0
 	if mode == "connection" {
 		connection := os.Getenv("GENGO_CONNECTION_MODE")
@@ -351,6 +354,23 @@ func TestRunSweepsContinueAndSaveMeasurements(t *testing.T) {
 		if _, err := ReadResult(filepath.Join(output, "result.json")); err != nil {
 			t.Fatalf("runner produced a result that cannot be compared: %v", err)
 		}
+	}
+}
+
+func TestRunParallelJobs(t *testing.T) {
+	installClientHelpers(t)
+	t.Setenv("GENGO_BENCH_HELPER", "success")
+	t.Setenv("GENGO_EXPECT_JOBS", "2")
+	contents := strings.Replace(validScenario, "max_error_rate: 0.01", "max_error_rate: 0.2", 1)
+	contents = strings.Replace(contents, "concurrency: [1, 2]", "concurrency: [2, 4]\njobs: 2", 1)
+	plan, err := LoadScenario(scenarioFixture(t, contents))
+	if err != nil {
+		t.Fatal(err)
+	}
+	output := filepath.Join(t.TempDir(), "results")
+	var progress bytes.Buffer
+	if _, err := Run(t.Context(), plan, "", output, &progress); err != nil {
+		t.Fatalf("parallel jobs run failed: %v", err)
 	}
 }
 

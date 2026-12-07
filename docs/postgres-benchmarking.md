@@ -116,6 +116,21 @@ phase has its configured duration plus a 30-second execution allowance. A killed
 process or power failure can leave a result marked `running`; it must not be
 treated as completed.
 
+## Parallel pgbench threads
+
+`jobs` sets pgbench's thread count (default 1). With one thread, connection setup
+is serialized, which can consume a short measurement window at high client
+counts. Set `jobs` to a value that divides every configured client count:
+
+```yaml
+concurrency: [8, 16, 32]
+jobs: 4
+```
+
+Higher thread counts change client scheduling and connection setup; they do not
+change the dataset. `jobs` is rejected for connection bursts, which already use
+one thread per client.
+
 ## Read the results
 
 The terminal summary reports status, TPS, successful-iteration p95, failure

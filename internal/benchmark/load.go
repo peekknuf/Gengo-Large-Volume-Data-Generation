@@ -84,6 +84,24 @@ func validateLoad(scenario Scenario) error {
 		}
 		previous = clients
 	}
+	if scenario.Jobs != nil {
+		jobs := *scenario.Jobs
+		if jobs < 1 || jobs > 1024 {
+			return fmt.Errorf("jobs must be between 1 and 1024")
+		}
+		if connectionMode(scenario) == "burst" {
+			return fmt.Errorf("jobs is not supported for connection bursts")
+		}
+		levels := scenario.Concurrency
+		if len(scenario.ArrivalRates) > 0 {
+			levels = []int{scenario.Clients}
+		}
+		for _, clients := range levels {
+			if jobs > clients || clients%jobs != 0 {
+				return fmt.Errorf("jobs must divide each client count and not exceed it")
+			}
+		}
+	}
 	return nil
 }
 

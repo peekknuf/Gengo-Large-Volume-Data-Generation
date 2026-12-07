@@ -426,7 +426,11 @@ func runPhase(ctx context.Context, client *postgres.Client, plan Plan, level loa
 	if mode == "burst" {
 		arguments = append(arguments, "--connect", "--jobs="+strconv.Itoa(level.clients), "--transactions=1")
 	} else {
-		arguments = append(arguments, "--jobs=1", "--time="+strconv.Itoa(int(duration/time.Second)))
+		jobs := 1
+		if plan.Scenario.Jobs != nil {
+			jobs = *plan.Scenario.Jobs
+		}
+		arguments = append(arguments, "--jobs="+strconv.Itoa(jobs), "--time="+strconv.Itoa(int(duration/time.Second)))
 		if mode == "reconnect" {
 			arguments = append(arguments, "--connect")
 		}

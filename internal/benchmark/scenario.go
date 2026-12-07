@@ -45,6 +45,7 @@ type Scenario struct {
 	Protocol          string        `yaml:"protocol" json:"protocol"`
 	ConnectionMode    string        `yaml:"connection_mode,omitempty" json:"connection_mode,omitempty"`
 	Concurrency       []int         `yaml:"concurrency" json:"concurrency"`
+	Jobs              *int          `yaml:"jobs,omitempty" json:"jobs,omitempty"`
 	Clients           int           `yaml:"clients,omitempty" json:"clients,omitempty"`
 	ArrivalRates      []float64     `yaml:"arrival_rates,omitempty" json:"arrival_rates,omitempty"`
 	LatencyLimit      string        `yaml:"latency_limit,omitempty" json:"latency_limit,omitempty"`
