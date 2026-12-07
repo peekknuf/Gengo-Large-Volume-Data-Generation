@@ -315,6 +315,7 @@ func Compare(baseline, candidate *Result) (*Comparison, error) {
 		{"rate client count", baseline.Scenario.Clients, candidate.Scenario.Clients},
 		{"workload", baseline.Scenario.Workload, candidate.Scenario.Workload},
 		{"workload SQL identity", baseline.WorkloadSHA256, candidate.WorkloadSHA256},
+		{"hot subset", baseline.Scenario.HotSubset, candidate.Scenario.HotSubset},
 		{"access mode", accessMode(baseline.Scenario), accessMode(candidate.Scenario)},
 		{"state policy", baseline.StartingState, candidate.StartingState},
 		{"setup SQL identity", baseline.SetupSHA256, candidate.SetupSHA256},

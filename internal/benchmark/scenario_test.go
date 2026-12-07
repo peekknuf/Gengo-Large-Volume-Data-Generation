@@ -80,6 +80,39 @@ func TestLoadScenarioLibpqTarget(t *testing.T) {
 	}
 }
 
+func TestLoadScenarioHotSubset(t *testing.T) {
+	contents := strings.Replace(validScenario, "thresholds:", "hot_subset:\n  fraction: 0.5\n  weight: 0.8\nthresholds:", 1)
+	plan, err := LoadScenario(scenarioFixture(t, contents))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.Scenario.HotSubset == nil || plan.Scenario.HotSubset.Fraction != 0.5 || plan.Scenario.HotSubset.Weight != 0.8 {
+		t.Fatalf("unexpected hot subset: %+v", plan.Scenario.HotSubset)
+	}
+}
+
+func TestLoadScenarioRejectsInvalidHotSubsets(t *testing.T) {
+	for _, testCase := range []struct{ name, block string }{
+		{"zero_fraction", "hot_subset:\n  fraction: 0\n  weight: 0.5\n"},
+		{"large_fraction", "hot_subset:\n  fraction: 1.5\n  weight: 0.5\n"},
+		{"nan_fraction", "hot_subset:\n  fraction: .nan\n  weight: 0.5\n"},
+		{"zero_weight", "hot_subset:\n  fraction: 0.5\n  weight: 0\n"},
+		{"large_weight", "hot_subset:\n  fraction: 0.5\n  weight: 1.5\n"},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			contents := strings.Replace(validScenario, "thresholds:", testCase.block+"thresholds:", 1)
+			if _, err := LoadScenario(scenarioFixture(t, contents)); err == nil {
+				t.Fatal("expected hot subset rejection")
+			}
+		})
+	}
+	balance := strings.Replace(validScenario, "workload: customer-lookup", "workload: customer-balance", 1)
+	balance = strings.Replace(balance, "thresholds:", "hot_subset:\n  fraction: 0.5\n  weight: 0.5\nthresholds:", 1)
+	if _, err := LoadScenario(scenarioFixture(t, balance)); err == nil || !strings.Contains(err.Error(), "hot_subset") {
+		t.Fatalf("expected workload restriction, got %v", err)
+	}
+}
+
 func TestLoadScenarioRejectsInvalidInputs(t *testing.T) {
 	for _, testCase := range []struct{ name, old, replacement string }{
 		{"version", "version: 1", "version: 2"},

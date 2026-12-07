@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -157,7 +158,7 @@ func Run(ctx context.Context, plan Plan, envFile, output string, progress io.Wri
 	if plan.Scenario.Workload == balanceWorkload && plan.managed == nil {
 		return finish(fmt.Errorf("customer-balance requires a loaded managed preset"))
 	}
-	workload := "\\set customer_id random(1, :customer_count)\nSELECT customer_id, first_name, last_name, email FROM \"" + plan.Scenario.Schema + "\".dim_customers WHERE customer_id = :customer_id;\n"
+	workload := lookupWorkload(plan.Scenario.Schema, plan.Scenario.HotSubset)
 	if plan.managed != nil {
 		workload = plan.managed.workload
 	}
@@ -390,6 +391,17 @@ func checkDataset(ctx context.Context, client *postgres.Client, plan Plan) (stri
 	return fields[0], nil
 }
 
+// lookupWorkload builds the built-in point-lookup script. A hot subset sends a
+// configured share of iterations to the lowest customer keys.
+func lookupWorkload(schema string, hot *HotSubset) string {
+	selection := "\\set customer_id random(1, :customer_count)"
+	if hot != nil {
+		const basis = 1_000_000
+		selection = fmt.Sprintf("\\set hot_roll random(1, %d)\n\\if :hot_roll <= %d\n\\set customer_id random(1, :hot_count)\n\\else\n\\set customer_id random(1, :customer_count)\n\\endif", basis, int(hot.Weight*basis+0.5))
+	}
+	return selection + "\nSELECT customer_id, first_name, last_name, email FROM \"" + schema + "\".dim_customers WHERE customer_id = :customer_id;\n"
+}
+
 func runPhase(ctx context.Context, client *postgres.Client, plan Plan, level loadLevel, duration time.Duration, script, directory string, measured bool) *Phase {
 	phase := &Phase{Status: "error", StartedAt: time.Now().UTC()}
 	defer func() { phase.FinishedAt = time.Now().UTC() }()
@@ -413,6 +425,16 @@ func runPhase(ctx context.Context, client *postgres.Client, plan Plan, level loa
 	}
 	if plan.Dataset.DatasetID != "" {
 		arguments = append(arguments, "--define=customer_count="+strconv.FormatInt(plan.Dataset.Identity.Counts["dim_customers"], 10))
+	}
+	if hot := plan.Scenario.HotSubset; hot != nil && plan.Scenario.Workload == "customer-lookup" {
+		customers := plan.Dataset.Identity.Counts["dim_customers"]
+		hotCount := int64(math.Ceil(hot.Fraction * float64(customers)))
+		if hotCount < 1 {
+			hotCount = 1
+		} else if hotCount > customers {
+			hotCount = customers
+		}
+		arguments = append(arguments, "--define=hot_count="+strconv.FormatInt(hotCount, 10))
 	}
 	prefix := filepath.Join(directory, "transactions")
 	if measured {

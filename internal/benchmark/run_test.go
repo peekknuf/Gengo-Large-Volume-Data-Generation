@@ -150,6 +150,15 @@ func init() {
 				os.Exit(2)
 			}
 		}
+		if script, found := strings.CutPrefix(argument, "--file="); found && mode != "custom" {
+			contents, err := os.ReadFile(strings.TrimSuffix(script, "@1"))
+			if err != nil {
+				os.Exit(2)
+			}
+			if strings.Contains(string(contents), "\\if :hot_roll") && !slices.Contains(os.Args[1:], "--define=hot_count=2") {
+				os.Exit(2)
+			}
+		}
 		if prefix, found := strings.CutPrefix(argument, "--log-prefix="); found {
 			if mode == "execution-error" {
 				fmt.Fprintln(os.Stderr, "SQL error "+os.Getenv("PGPASSWORD"))
@@ -334,6 +343,30 @@ func TestRunSweepsContinueAndSaveMeasurements(t *testing.T) {
 		if _, err := ReadResult(filepath.Join(output, "result.json")); err != nil {
 			t.Fatalf("runner produced a result that cannot be compared: %v", err)
 		}
+	}
+}
+
+func TestRunHotSubsetLookup(t *testing.T) {
+	installClientHelpers(t)
+	t.Setenv("GENGO_BENCH_HELPER", "success")
+	contents := strings.Replace(validScenario, "max_error_rate: 0.01", "max_error_rate: 0.2", 1)
+	contents = strings.Replace(contents, "thresholds:", "hot_subset:\n  fraction: 0.5\n  weight: 0.8\nthresholds:", 1)
+	plan, err := LoadScenario(scenarioFixture(t, contents))
+	if err != nil {
+		t.Fatal(err)
+	}
+	output := filepath.Join(t.TempDir(), "results")
+	var progress bytes.Buffer
+	result, err := Run(t.Context(), plan, "", output, &progress)
+	if err != nil || result == nil {
+		t.Fatalf("hot subset run failed: %v", err)
+	}
+	saved, err := os.ReadFile(filepath.Join(output, "workload.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(saved), "\\if :hot_roll <= 800000") || !strings.Contains(string(saved), "random(1, :hot_count)") {
+		t.Fatalf("unexpected hot subset script: %s", saved)
 	}
 }
 

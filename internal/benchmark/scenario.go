@@ -54,6 +54,13 @@ type Scenario struct {
 	TargetOrder     string     `yaml:"target_order,omitempty" json:"target_order,omitempty"`
 	MinPassRate     *float64   `yaml:"min_pass_rate,omitempty" json:"min_pass_rate,omitempty"`
 	SupabaseMetrics string     `yaml:"supabase_metrics,omitempty" json:"supabase_metrics,omitempty"`
+	HotSubset       *HotSubset `yaml:"hot_subset,omitempty" json:"hot_subset,omitempty"`
+}
+
+// HotSubset biases a fraction of lookup iterations toward the lowest customer keys.
+type HotSubset struct {
+	Fraction float64 `yaml:"fraction" json:"fraction"`
+	Weight   float64 `yaml:"weight" json:"weight"`
 }
 
 type Plan struct {
@@ -111,6 +118,9 @@ func LoadScenario(path string) (Plan, error) {
 	}
 	if scenario.Workload != "customer-lookup" && scenario.Workload != "custom-sql" && scenario.Workload != balanceWorkload {
 		return Plan{}, fmt.Errorf("version 1 supports workloads customer-lookup, customer-balance, and custom-sql")
+	}
+	if err := validateHotSubset(scenario); err != nil {
+		return Plan{}, err
 	}
 	if err := validateConnection(scenario); err != nil {
 		return Plan{}, err
@@ -265,6 +275,23 @@ func parsePhaseDurations(warmupText, durationText string) (time.Duration, time.D
 		return 0, 0, fmt.Errorf("duration must be whole seconds between 1s and 5m")
 	}
 	return warmup, duration, nil
+}
+
+func validateHotSubset(scenario Scenario) error {
+	hot := scenario.HotSubset
+	if hot == nil {
+		return nil
+	}
+	if scenario.Workload != "customer-lookup" {
+		return fmt.Errorf("hot_subset is only supported for customer-lookup")
+	}
+	if !finite(hot.Fraction) || hot.Fraction <= 0 || hot.Fraction > 1 {
+		return fmt.Errorf("hot_subset.fraction must be greater than 0 and at most 1")
+	}
+	if !finite(hot.Weight) || hot.Weight <= 0 || hot.Weight > 1 {
+		return fmt.Errorf("hot_subset.weight must be greater than 0 and at most 1")
+	}
+	return nil
 }
 
 func validateBaseThresholds(limits Thresholds) error {

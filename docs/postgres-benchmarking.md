@@ -53,6 +53,20 @@ one point lookup. The built-in workload version is 1. The workload seed is
 separate from the dataset generation seed; both are recorded in results. Seed
 zero is valid. A seed does not make timing or concurrent scheduling reproducible.
 
+For an optional hot subset, add `hot_subset` with `fraction` (share of the lowest
+customer keys) and `weight` (share of iterations sent there). The rest of the
+iterations stay uniform over the full key range:
+
+```yaml
+hot_subset:
+  fraction: 0.05
+  weight: 0.8
+```
+
+The generated script branches on a pgbench random roll, so the saved
+`workload.sql` shows the exact distribution. Comparisons treat differing hot
+subsets as incompatible experiments.
+
 Version 1 accepts `customer-lookup`, `customer-balance`, and `custom-sql` with simple, extended, or
 prepared SQL protocols. Persistent connections and one pgbench worker are the
 baseline. See [connection experiments](connection-experiments.md) for reconnects,
