@@ -212,7 +212,7 @@ Linux race verification remains open pending an explicit run.
 
 - [ ] Optional local PostgreSQL and PgBouncer reference environment.
 - [ ] Weighted workloads and hot subsets.
-- [ ] Additional PostgreSQL and pooler telemetry where access permits.
+- [x] Additional PostgreSQL and pooler telemetry where access permits.
 - [ ] Configurable stop conditions.
 - [ ] Additional generation models and workload presets.
 - [ ] Native Go execution engine.

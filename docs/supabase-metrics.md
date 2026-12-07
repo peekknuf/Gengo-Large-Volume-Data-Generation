@@ -56,6 +56,12 @@ metric. Metrics describe the entire project, including unrelated traffic and
 other endpoints. They do not measure an individual step's query execution or
 pooler wait time, and client connections remain a separate measurement.
 
+Each snapshot is also reduced to a `pooler-telemetry.json` summary of pool and
+connection series (`pgbouncer_*`, `max_connections_*`, and connection counts),
+with labels retained and non-finite values skipped. `result.json` records the
+summary's status, scrape and series counts, and filename. The summary is a
+convenience view of the same snapshots, not a higher-frequency measurement.
+
 The terminal summary reports collection availability. `available` means every
 attempt succeeded; `partial` means some succeeded; `unavailable` means none did.
 `disabled` means the key is absent or the scenario opted out. Missing or failed

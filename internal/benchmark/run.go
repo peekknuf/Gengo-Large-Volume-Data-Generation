@@ -54,6 +54,7 @@ type Result struct {
 	Managed           *ManagedState         `json:"managed_state,omitempty"`
 	SupabaseMetrics   *SupabaseTelemetry    `json:"supabase_metrics,omitempty"`
 	PostgresTelemetry *PostgresTelemetry    `json:"postgres_telemetry,omitempty"`
+	PoolerTelemetry   *PoolerTelemetry      `json:"pooler_telemetry,omitempty"`
 	Version           int                   `json:"result_version"`
 	Status            string                `json:"status"`
 	Error             string                `json:"error,omitempty"`
@@ -133,6 +134,7 @@ func Run(ctx context.Context, plan Plan, envFile, output string, progress io.Wri
 		}
 		result.PostgresTelemetry = stopTelemetry()
 		result.SupabaseMetrics = stopMetrics()
+		result.PoolerTelemetry = summarizePooler(output, result.SupabaseMetrics)
 		if result.SupabaseMetrics.Status == "available" || result.SupabaseMetrics.Status == "partial" {
 			for i, measurement := range result.Unavailable {
 				if measurement == "server_and_pooler_telemetry" {

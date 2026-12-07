@@ -21,6 +21,45 @@ const metricsProject = "abcdefghijklmnopqrst"
 const metricsKey = "sb_secret_test-only"
 const metricsText = "# TYPE pg_connections gauge\npg_connections{state=\"active\"} 3\npg_cpu_seconds_total 1.25e+02\n"
 
+func TestParsePoolerSeries(t *testing.T) {
+	contents := `# TYPE pgbouncer_up gauge
+pgbouncer_up 1
+pgbouncer_pools_client_active_connections{database="postgres",user="postgres"} 12
+pgbouncer_pools_client_waiting_connections{database="postgres",user="pg\"user"} 3
+unrelated_metric{foo="bar"} 9
+pgbouncer_free_clients NaN
+`
+	series := parsePoolerSeries(contents)
+	if len(series) != 3 {
+		t.Fatalf("expected three relevant finite series, got %+v", series)
+	}
+	if series[1].Metric != "pgbouncer_pools_client_active_connections" || series[1].Labels["database"] != "postgres" || series[1].Value != 12 {
+		t.Fatalf("unexpected labeled series: %+v", series[1])
+	}
+	if series[2].Labels["user"] != `pg"user` {
+		t.Fatalf("label escaping was not decoded: %+v", series[2].Labels)
+	}
+}
+
+func TestSummarizePooler(t *testing.T) {
+	if summarizePooler(t.TempDir(), nil) != nil {
+		t.Fatal("expected no pooler summary without metrics")
+	}
+	output := t.TempDir()
+	if err := os.WriteFile(filepath.Join(output, "supabase-metrics-000000.prom"), []byte(metricsText+"pgbouncer_up 1\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	metrics := &SupabaseTelemetry{Samples: []MetricsSample{{Status: "collected", File: "supabase-metrics-000000.prom", StartedAt: time.Unix(0, 0).UTC()}}}
+	summary := summarizePooler(output, metrics)
+	if summary == nil || summary.Status != "available" || summary.Scrapes != 1 || summary.Series != 1 || summary.File != "pooler-telemetry.json" {
+		t.Fatalf("unexpected pooler summary: %+v", summary)
+	}
+	contents, err := os.ReadFile(filepath.Join(output, summary.File))
+	if err != nil || !strings.Contains(string(contents), "pgbouncer_up") {
+		t.Fatalf("pooler summary was not written: %v", err)
+	}
+}
+
 func TestConfigureMetrics(t *testing.T) {
 	for _, test := range []struct {
 		name, mode, key, direct, shared, base, status string

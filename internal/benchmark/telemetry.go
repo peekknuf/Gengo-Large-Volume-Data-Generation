@@ -4,13 +4,16 @@ import (
 	"bufio"
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -168,6 +171,107 @@ func countMetrics(contents string) int {
 		return 0
 	}
 	return count
+}
+
+// PoolerTelemetry summarizes pool and connection series from the metrics snapshots.
+type PoolerTelemetry struct {
+	Status  string `json:"status"`
+	Reason  string `json:"reason,omitempty"`
+	File    string `json:"file,omitempty"`
+	Scrapes int    `json:"scrapes"`
+	Series  int    `json:"series"`
+}
+
+type PoolerScrape struct {
+	File      string         `json:"file"`
+	StartedAt time.Time      `json:"started_at"`
+	Series    []PoolerSeries `json:"series"`
+}
+
+type PoolerSeries struct {
+	Metric string            `json:"metric"`
+	Labels map[string]string `json:"labels,omitempty"`
+	Value  float64           `json:"value"`
+}
+
+var poolerMetrics = []string{"pgbouncer_", "max_connections_", "connection_stats_", "direct_connection_stats_"}
+
+var prometheusMetric = regexp.MustCompile(`^([a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{(.*)\})?\s+(\S+)`)
+var prometheusLabel = regexp.MustCompile(`([a-zA-Z_][a-zA-Z0-9_]*)="((?:[^"\\]|\\.)*)"`)
+
+func parsePoolerSeries(contents string) []PoolerSeries {
+	var series []PoolerSeries
+	for _, line := range strings.Split(contents, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		match := prometheusMetric.FindStringSubmatch(line)
+		if match == nil {
+			continue
+		}
+		relevant := false
+		for _, prefix := range poolerMetrics {
+			if strings.HasPrefix(match[1], prefix) {
+				relevant = true
+				break
+			}
+		}
+		if !relevant {
+			continue
+		}
+		value, err := strconv.ParseFloat(match[3], 64)
+		if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
+			continue
+		}
+		entry := PoolerSeries{Metric: match[1], Value: value}
+		for _, label := range prometheusLabel.FindAllStringSubmatch(match[2], -1) {
+			if entry.Labels == nil {
+				entry.Labels = map[string]string{}
+			}
+			decoded := strings.ReplaceAll(label[2], `\"`, `"`)
+			entry.Labels[label[1]] = strings.ReplaceAll(decoded, `\\`, `\`)
+		}
+		series = append(series, entry)
+	}
+	return series
+}
+
+func summarizePooler(output string, metrics *SupabaseTelemetry) *PoolerTelemetry {
+	if metrics == nil {
+		return nil
+	}
+	var scrapes []PoolerScrape
+	failures := 0
+	for _, sample := range metrics.Samples {
+		if sample.Status != "collected" || sample.File == "" {
+			continue
+		}
+		contents, err := os.ReadFile(filepath.Join(output, sample.File))
+		if err != nil {
+			failures++
+			continue
+		}
+		scrapes = append(scrapes, PoolerScrape{File: sample.File, StartedAt: sample.StartedAt, Series: parsePoolerSeries(string(contents))})
+	}
+	if len(scrapes) == 0 {
+		return nil
+	}
+	summary := &PoolerTelemetry{Status: "available", File: "pooler-telemetry.json", Scrapes: len(scrapes)}
+	for _, scrape := range scrapes {
+		summary.Series += len(scrape.Series)
+	}
+	if failures > 0 {
+		summary.Status, summary.Reason = "partial", "one or more metrics snapshots could not be read"
+	}
+	encoded, err := json.MarshalIndent(scrapes, "", "  ")
+	if err == nil {
+		err = os.WriteFile(filepath.Join(output, summary.File), encoded, 0600)
+	}
+	if err != nil {
+		return &PoolerTelemetry{Status: "unavailable", Reason: "cannot save pooler telemetry summary"}
+	}
+	return summary
 }
 
 func startMetrics(ctx context.Context, scenario Scenario, envFile, output string) func() *SupabaseTelemetry {
