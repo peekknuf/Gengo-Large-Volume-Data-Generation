@@ -51,30 +51,31 @@ type TargetInfo struct {
 }
 
 type Result struct {
-	Managed         *ManagedState         `json:"managed_state,omitempty"`
-	SupabaseMetrics *SupabaseTelemetry    `json:"supabase_metrics,omitempty"`
-	Version         int                   `json:"result_version"`
-	Status          string                `json:"status"`
-	Error           string                `json:"error,omitempty"`
-	StartedAt       time.Time             `json:"started_at"`
-	FinishedAt      *time.Time            `json:"finished_at,omitempty"`
-	Scenario        Scenario              `json:"scenario"`
-	DatasetID       string                `json:"dataset_id"`
-	DatasetIdentity dataset.Identity      `json:"dataset_identity"`
-	WorkloadVersion int                   `json:"workload_version"`
-	WorkloadSHA256  string                `json:"workload_sha256,omitempty"`
-	SetupSHA256     string                `json:"setup_sha256,omitempty"`
-	ResetSHA256     string                `json:"reset_sha256,omitempty"`
-	PgbenchVersion  string                `json:"pgbench_version"`
-	LoadModel       string                `json:"load_model"`
-	StartingState   string                `json:"starting_state"`
-	Unavailable     []string              `json:"unavailable_measurements"`
-	Targets         map[string]TargetInfo `json:"targets"`
-	Steps           []Step                `json:"steps"`
-	Capacity        map[string]int        `json:"capacity_clients"`
-	RateCapacity    map[string]float64    `json:"capacity_arrival_rate,omitempty"`
-	Schedule        []Round               `json:"schedule,omitempty"`
-	Aggregates      []Aggregate           `json:"aggregates,omitempty"`
+	Managed           *ManagedState         `json:"managed_state,omitempty"`
+	SupabaseMetrics   *SupabaseTelemetry    `json:"supabase_metrics,omitempty"`
+	PostgresTelemetry *PostgresTelemetry    `json:"postgres_telemetry,omitempty"`
+	Version           int                   `json:"result_version"`
+	Status            string                `json:"status"`
+	Error             string                `json:"error,omitempty"`
+	StartedAt         time.Time             `json:"started_at"`
+	FinishedAt        *time.Time            `json:"finished_at,omitempty"`
+	Scenario          Scenario              `json:"scenario"`
+	DatasetID         string                `json:"dataset_id"`
+	DatasetIdentity   dataset.Identity      `json:"dataset_identity"`
+	WorkloadVersion   int                   `json:"workload_version"`
+	WorkloadSHA256    string                `json:"workload_sha256,omitempty"`
+	SetupSHA256       string                `json:"setup_sha256,omitempty"`
+	ResetSHA256       string                `json:"reset_sha256,omitempty"`
+	PgbenchVersion    string                `json:"pgbench_version"`
+	LoadModel         string                `json:"load_model"`
+	StartingState     string                `json:"starting_state"`
+	Unavailable       []string              `json:"unavailable_measurements"`
+	Targets           map[string]TargetInfo `json:"targets"`
+	Steps             []Step                `json:"steps"`
+	Capacity          map[string]int        `json:"capacity_clients"`
+	RateCapacity      map[string]float64    `json:"capacity_arrival_rate,omitempty"`
+	Schedule          []Round               `json:"schedule,omitempty"`
+	Aggregates        []Aggregate           `json:"aggregates,omitempty"`
 }
 
 func Run(ctx context.Context, plan Plan, envFile, output string, progress io.Writer) (*Result, error) {
@@ -116,6 +117,7 @@ func Run(ctx context.Context, plan Plan, envFile, output string, progress io.Wri
 	}
 	stopMetrics := startMetrics(ctx, plan.Scenario, envFile, output)
 	defer stopMetrics()
+	telemetry, stopTelemetry := startPostgresTelemetry(ctx, plan.Scenario, clients, plan.Scenario.Schema, output)
 	managedRuns := map[string]*managedRuntime{}
 	if plan.managed != nil {
 		result.Managed = &ManagedState{Templates: plan.managed.hashes(), Targets: map[string]*ManagedTarget{}}
@@ -129,6 +131,7 @@ func Run(ctx context.Context, plan Plan, envFile, output string, progress io.Wri
 				}
 			}
 		}
+		result.PostgresTelemetry = stopTelemetry()
 		result.SupabaseMetrics = stopMetrics()
 		if result.SupabaseMetrics.Status == "available" || result.SupabaseMetrics.Status == "partial" {
 			for i, measurement := range result.Unavailable {
@@ -302,11 +305,14 @@ func Run(ctx context.Context, plan Plan, envFile, output string, progress io.Wri
 					}
 					return saveResult(output, result)
 				}
+				sample := PostgresSample{Repetition: round.Repetition, Target: target, Clients: concurrency, ArrivalRate: level.rate}
 				if plan.Warmup > 0 {
 					if err := reset(&current.ResetBeforeWarmup, "reset-before-warmup"); err != nil {
 						return finish(err)
 					}
+					telemetry.start(ctx, client, sample, "warmup")
 					current.Warmup = runPhase(ctx, client, plan, level, plan.Warmup, workloadScript, filepath.Join(output, stepPrefix+"-warmup"), false)
+					telemetry.end(ctx, client, sample, "warmup")
 					if current.Warmup.Status == "completed" {
 						if err := observe(&current.ManagedWarmup, "state-after-warmup", nil); err != nil {
 							return finish(err)
@@ -320,7 +326,11 @@ func Run(ctx context.Context, plan Plan, envFile, output string, progress io.Wri
 					if err := reset(&current.ResetBeforeMeasurement, "reset-before-measurement"); err != nil {
 						return finish(err)
 					}
+					measuredSample := sample
+					measuredSample.Measured = true
+					telemetry.start(ctx, client, measuredSample, "measurement")
 					current.Measurement = runPhase(ctx, client, plan, level, plan.Duration, workloadScript, filepath.Join(output, stepPrefix+"-measurement"), true)
+					telemetry.end(ctx, client, measuredSample, "measurement")
 					if current.Measurement.Status == "completed" {
 						if err := observe(&current.ManagedMeasurement, "state-after-measurement", &current.Measurement.Metrics.CompletedIterations); err != nil {
 							return finish(err)

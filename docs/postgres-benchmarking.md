@@ -166,6 +166,23 @@ successful iterations. Raw logs remain for inspection. These analysis limits do
 not bound disk use during execution. Use short scenarios until streaming budgets
 and log-management controls are implemented.
 
+## Server-side telemetry
+
+By default (`postgres_telemetry: auto`), each warm-up and measurement phase is
+bracketed by short read-only psql queries. They run before and after the phase,
+so they never overlap measured traffic. Samples are saved to
+`postgres-telemetry.jsonl` with:
+
+- `pg_stat_activity` grouped by state, wait event type, and wait event.
+- `pg_stat_database` counters for the current database, with start-to-end deltas.
+- `pg_stat_statements` totals for statements whose text mentions the scenario
+  schema, when that extension is installed.
+
+Counters are database-wide and include other sessions on the same database; they
+do not isolate this benchmark's queries. Set `postgres_telemetry: off` to skip
+collection. A collection failure never fails the experiment; `result.json`
+records whether server telemetry was available, partial, or unavailable.
+
 ## Verification and remaining work
 
 Unit tests cover strict YAML validation, explicit seed zero, dataset identity,

@@ -124,6 +124,7 @@ func TestLoadScenarioRejectsInvalidInputs(t *testing.T) {
 		{"schema", "schema: gengo_test", "schema: public;DROP TABLE x"},
 		{"workload", "workload: customer-lookup", "workload: write"},
 		{"protocol", "protocol: simple", "protocol: unknown"},
+		{"postgres_telemetry", "protocol: simple", "postgres_telemetry: sometimes\nprotocol: simple"},
 		{"target", "targets: [direct, shared, dedicated]", "targets: [unknown]"},
 		{"duplicate_target", "targets: [direct, shared, dedicated]", "targets: [direct, direct]"},
 		{"no_target", "targets: [direct, shared, dedicated]", "targets: []"},
